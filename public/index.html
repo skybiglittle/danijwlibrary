@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mi copia de JW Library</title>
+<meta name="claude:search" content="Visor para abrir una copia de seguridad .jwlibrary de JW Library en el navegador. Muestra las notas con sus etiquetas, los subrayados por color y las imágenes de las listas de reproducción como un cuaderno de estudio. Funciona sin subir nada: el archivo se lee en el propio dispositivo.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Young+Serif&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F2F4EE;--ink:#1B2B2A;--mute:#5E6F6B;--card:#FBFCF8;--line:#D9DFD3;--accent:#1F5E57;--on:#fff;--soft:#CFE3DC;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#131C1B;--ink:#E6ECE6;--mute:#93A6A0;--card:#1A2625;--line:#2B3B39;--accent:#7CCBBE;--on:#10201e;--soft:#2D4D48}}
+:root[data-theme="dark"]{--bg:#131C1B;--ink:#E6ECE6;--mute:#93A6A0;--card:#1A2625;--line:#2B3B39;--accent:#7CCBBE;--on:#10201e;--soft:#2D4D48}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 "Instrument Sans",system-ui,sans-serif}
+h1,h2,h3{font-family:"Young Serif",Georgia,serif;font-weight:400;margin:0;line-height:1.15}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+/* importar */
+#intro{min-height:100svh;display:grid;align-content:center;gap:28px;padding:40px 0}
+#intro h1{font-size:clamp(2.4rem,7vw,4.6rem);max-width:12ch}
+#intro p{max-width:46ch;color:var(--mute);margin:0}
+#drop{border:2px dashed var(--accent);border-radius:20px;padding:44px 24px;text-align:center;background:var(--card);transition:background .15s,transform .15s;max-width:560px}
+#drop.over{background:var(--soft);transform:scale(1.01)}
+#drop strong{display:block;font:400 1.35rem "Young Serif",serif;margin-bottom:6px}
+#drop span{color:var(--mute);font-size:.95rem}
+.btn{margin-top:18px;background:var(--accent);color:var(--on);border:0;border-radius:999px;padding:12px 26px;font-weight:600}
+#err{color:#B3261E;min-height:1.5em;margin:0}
+.priv{font-size:.88rem}
+/* panel */
+#app{display:none;padding-bottom:80px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 0;color:var(--mute);font-size:.9rem}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.ghost{display:inline-block;text-decoration:none;color:inherit;font-size:.9rem;background:none;border:1px solid var(--line);border-radius:999px;padding:6px 16px}
+.hero{padding:28px 0 8px}
+.hero h1{font-size:clamp(2.2rem,6vw,3.8rem);max-width:16ch}
+.hero p{font-size:1.1rem;color:var(--mute);max-width:56ch;margin:14px 0 0}
+.stats{display:flex;flex-wrap:wrap;gap:10px 36px;margin:26px 0 8px}
+.stats div{display:flex;align-items:baseline;gap:8px}
+.stats b{font:400 2.2rem "Young Serif",serif;color:var(--accent)}
+.stats span{color:var(--mute)}
+nav{display:flex;gap:6px;border-bottom:1px solid var(--line);margin:28px 0 24px;overflow-x:auto}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:12px 16px;font-weight:500;color:var(--mute);white-space:nowrap}
+nav button[aria-selected="true"]{color:var(--ink);border-color:var(--accent)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:22px}
+input[type=search]{flex:1 1 220px;max-width:340px;padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 14px;font-size:.88rem}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--on);border-color:var(--accent)}
+.chip small{opacity:.65;margin-left:4px}
+/* notas */
+.notes{columns:2 320px;column-gap:20px}
+.note{break-inside:avoid;background:var(--card);border:1px solid var(--line);border-radius:6px 18px 6px 6px;padding:22px 22px 18px;margin:0 0 20px;--mk:var(--soft)}
+.note header{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.note h3{font-size:1.35rem}
+.note time{font-size:.82rem;color:var(--mute);white-space:nowrap}
+.note blockquote{margin:12px 0;font-style:italic;color:var(--mute);font-size:.95rem}
+.mk{background:linear-gradient(transparent 52%,var(--mk) 52%);padding:0 2px;color:var(--ink)}
+.body p{margin:.5em 0}.body h4{font:400 1.05rem "Young Serif",serif;margin:1em 0 .2em}
+.note footer{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.tag{font-size:.8rem;border-radius:999px;padding:1px 11px;background:var(--soft)}
+/* subrayados */
+.bar{display:flex;height:34px;border-radius:999px;overflow:hidden;margin-bottom:12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;color:var(--mute);font-size:.92rem;margin-bottom:34px}
+.legend i,.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px;vertical-align:-1px}
+.book{display:grid;grid-template-columns:170px 1fr;gap:6px 20px;padding:14px 0;border-top:1px solid var(--line)}
+.book h3{font-size:1.15rem}
+.pass{display:flex;flex-wrap:wrap;gap:8px}
+.pass span{background:linear-gradient(transparent 45%,var(--mk) 45%);padding:2px 8px;font-size:.92rem}
+/* imagenes */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}
+.fig{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;padding:0;text-align:left}
+.fig img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:var(--soft)}
+.fig span{display:block;padding:10px 14px;font-size:.9rem;color:var(--mute)}
+dialog{border:0;padding:0;background:transparent;max-width:94vw;max-height:94vh}
+dialog::backdrop{background:rgba(0,0,0,.8)}
+dialog img{max-width:94vw;max-height:90vh;border-radius:10px;display:block}
+.empty{color:var(--mute);padding:30px 0}
+@media (max-width:600px){.book{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<section id="intro">
+  <h1>Tu cuaderno de JW Library</h1>
+  <p>Importa tu copia de seguridad una vez y tus notas, subrayados e imágenes quedarán guardados aquí.</p>
+  <div id="drop">
+    <strong>Suelta aquí tu copia de seguridad</strong>
+    <span>o elige el archivo desde tu dispositivo</span><br>
+    <button class="btn" id="pick">Elegir archivo .jwlibrary</button>
+    <input id="file" type="file" accept=".jwlibrary,.zip" hidden>
+  </div>
+  <p id="err" role="alert"></p>
+  <p class="priv">Los datos se guardan en tu base de datos de Neon y solo se ven con tu contraseña.</p>
+</section>
+
+<section id="app">
+  <div class="top"><span id="meta"></span><span class="acts"><a class="ghost" id="dl" href="/api/backup" download hidden>Descargar copia</a><button class="ghost" id="again">Importar otra copia</button></span></div>
+  <div class="hero"><h1>Tu biblioteca</h1><p id="lead"></p><div class="stats" id="stats"></div></div>
+  <nav role="tablist" id="tabs"></nav>
+  <div id="view"></div>
+</section>
+</main>
+<dialog id="dlg"><img id="big" alt=""></dialog>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const BOOKS="Génesis,Éxodo,Levítico,Números,Deuteronomio,Josué,Jueces,Rut,1 Samuel,2 Samuel,1 Reyes,2 Reyes,1 Crónicas,2 Crónicas,Esdras,Nehemías,Ester,Job,Salmo,Proverbios,Eclesiastés,Cantar de los Cantares,Isaías,Jeremías,Lamentaciones,Ezequiel,Daniel,Oseas,Joel,Amós,Abdías,Jonás,Miqueas,Nahúm,Habacuc,Sofonías,Hageo,Zacarías,Malaquías,Mateo,Marcos,Lucas,Juan,Hechos,Romanos,1 Corintios,2 Corintios,Gálatas,Efesios,Filipenses,Colosenses,1 Tesalonicenses,2 Tesalonicenses,1 Timoteo,2 Timoteo,Tito,Filemón,Hebreos,Santiago,1 Pedro,2 Pedro,1 Juan,2 Juan,3 Juan,Judas,Apocalipsis".split(',');
+const COL={1:['Amarillo','#F2CF3C'],2:['Verde','#86C664'],3:['Azul','#6BAFE6'],4:['Rosa','#EE8DB0'],5:['Naranja','#F4A057'],6:['Morado','#B290DF']};
+const fmt=(d,o)=>d?new Date(d).toLocaleDateString('es-ES',o||{day:'numeric',month:'long',year:'numeric'}):'';
+let D={},tab='notas',filtro=null,busca='';
+
+const ref=o=>o.b?BOOKS[o.b-1]+' '+o.c+(o.verse?':'+o.verse:''):(o.lt||o.ks||'Publicación');
+function md(s){return String(s||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>/^#{1,4} /.test(l)?'<h4>'+esc(l.replace(/^#+ /,''))+'</h4>':'<p>'+esc(l)+'</p>').join('')}
+
+async function boot(){
+  try{
+    const r=await fetch('/api/data');
+    if(!r.ok)throw new Error('El servidor respondió '+r.status);
+    D=await r.json();
+    if(D.empty){$('#app').style.display='none';$('#intro').style.display='grid';return}
+    show();
+  }catch(e){$('#err').textContent='No se pudieron cargar los datos: '+e.message}
+}
+async function load(file){
+  $('#err').textContent='';
+  const btn=$('#pick');btn.disabled=true;btn.textContent='Importando…';
+  try{
+    const fd=new FormData();fd.append('file',file);
+    const r=await fetch('/api/import',{method:'POST',body:fd});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.error||('error '+r.status));
+    await boot();
+  }catch(e){$('#err').textContent=e.message}
+  btn.disabled=false;btn.textContent='Elegir archivo .jwlibrary';$('#file').value='';
+}
+function show(){
+  tab='notas';filtro=null;busca='';
+  const fechas=D.notes.map(n=>n.cr).filter(Boolean).sort();
+  const um=D.meta||{};
+  $('#meta').textContent=(um.device?'Copia de '+um.device+' · ':'')+'guardada el '+fmt(um.saved);
+  const dl=$('#dl');dl.hidden=!um.hasBackup;if(um.fileName)dl.title=um.fileName+' · '+(um.fileSize/1048576).toFixed(1)+' MB';
+  $('#lead').textContent=D.notes.length?`Has escrito ${D.notes.length} notas${fechas.length?' entre el '+fmt(fechas[0],{day:'numeric',month:'long'})+' y el '+fmt(fechas[fechas.length-1]):''}, y marcado ${D.marks.length} pasajes con colores.`:'Esta copia no tiene notas todavía, pero puedes ver tus subrayados e imágenes.';
+  const st=[[D.notes.length,'notas'],[D.marks.length,'subrayados'],[D.tags.length,'etiquetas'],[D.items.length,'imágenes']];
+  $('#stats').innerHTML=st.map(s=>`<div><b>${s[0]}</b><span>${s[1]}</span></div>`).join('');
+  $('#intro').style.display='none';$('#app').style.display='block';window.scrollTo(0,0);
+  tabs();render();
+}
+
+function tabs(){
+  const t=[['notas','Notas'],['marcas','Subrayados'],['imgs','Imágenes']];
+  $('#tabs').innerHTML=t.map(x=>`<button role="tab" data-t="${x[0]}" aria-selected="${tab==x[0]}">${x[1]}</button>`).join('');
+}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;tabs();render()});
+
+function render(){({notas:vNotas,marcas:vMarcas,imgs:vImgs})[tab]()}
+
+function vNotas(){
+  const chips=D.tags.map(t=>`<button class="chip" data-tag="${t.id}" aria-pressed="${filtro==t.id}">${esc(t.name)}<small>${t.n}</small></button>`).join('');
+  $('#view').innerHTML=`<div class="tools"><input type="search" id="s" placeholder="Buscar en tus notas" value="${esc(busca)}" aria-label="Buscar en tus notas">${chips}</div><div class="notes" id="nl"></div>`;
+  $('#s').addEventListener('input',e=>{busca=e.target.value;lista()});
+  $('#view').querySelectorAll('[data-tag]').forEach(b=>b.onclick=()=>{filtro=filtro==b.dataset.tag?null:b.dataset.tag;vNotas()});
+  lista();
+}
+function lista(){
+  const s=busca.toLowerCase();
+  const r=D.notes.filter(n=>(!filtro||n.tags.some(t=>t.tid==filtro))&&(!s||(n.title+' '+n.content+' '+ref(n)).toLowerCase().includes(s)));
+  $('#nl').innerHTML=r.length?r.map(n=>`<article class="note" ${n.col?`style="--mk:${COL[n.col]?COL[n.col][1]+'99':''}"`:''}>
+    <header><h3>${esc(ref(n))}</h3><time>${fmt(n.cr,{day:'numeric',month:'short'})}</time></header>
+    ${n.title?`<blockquote><span class="mk">«${esc(n.title)}…»</span></blockquote>`:''}
+    <div class="body">${md(n.content)}</div>
+    ${n.tags.length?`<footer>${n.tags.map(t=>`<span class="tag">${esc(t.name)}</span>`).join('')}</footer>`:''}</article>`).join(''):'<p class="empty">No hay notas que coincidan con tu búsqueda.</p>';
+}
+
+function vMarcas(){
+  if(!D.marks.length){$('#view').innerHTML='<p class="empty">No hay subrayados en esta copia.</p>';return}
+  const cnt={};D.marks.forEach(m=>cnt[m.col]=(cnt[m.col]||0)+1);
+  const cols=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);
+  const bar=cols.map(c=>`<div style="flex:${cnt[c]};background:${(COL[c]||['','#999'])[1]}" title="${(COL[c]||['Otro'])[0]}: ${cnt[c]}"></div>`).join('');
+  const leg=cols.map(c=>`<span><i style="background:${(COL[c]||['','#999'])[1]}"></i>${(COL[c]||['Otro'])[0]} · ${cnt[c]}</span>`).join('');
+  const g={};D.marks.forEach(m=>{const k=m.b?BOOKS[m.b-1]:(m.lt||m.ks||'Publicaciones');(g[k]=g[k]||[]).push(m)});
+  const rows=Object.entries(g).map(([k,a])=>`<div class="book"><h3>${esc(k)}</h3><div class="pass">${a.map(m=>{
+    const v=m.v1!=null?(m.v1==m.v2?':'+m.v1:':'+m.v1+'-'+m.v2):'';
+    return `<span style="--mk:${(COL[m.col]||['','#999'])[1]}88">${m.b?m.c+v:esc(m.lt||m.ks)+(v?' · párr. '+m.v1:'')}</span>`}).join('')}</div></div>`).join('');
+  $('#view').innerHTML=`<div class="bar" role="img" aria-label="Reparto de subrayados por color">${bar}</div><div class="legend">${leg}</div>${rows}`;
+}
+
+function vImgs(){
+  if(!D.items.length){$('#view').innerHTML='<p class="empty">No hay imágenes en esta copia.</p>';return}
+  const g={};D.items.forEach(i=>(g[i.lista||'Sin lista']=g[i.lista||'Sin lista']||[]).push(i));
+  $('#view').innerHTML=Object.entries(g).map(([k,a])=>`<h2 style="margin:0 0 16px;font-size:1.5rem">${esc(k)}</h2><div class="grid" style="margin-bottom:36px">${a.map(i=>`<button class="fig" data-id="${i.id}"><img src="${i.thumb}" alt="${esc(i.label)}" loading="lazy"><span>${esc(i.label)}</span></button>`).join('')}</div>`).join('');
+  $('#view').querySelectorAll('.fig').forEach(b=>b.onclick=()=>{const i=D.items.find(x=>x.id==b.dataset.id);$('#big').src=i.big;$('#big').alt=i.label;$('#dlg').showModal()});
+}
+$('#dlg').addEventListener('click',()=>$('#dlg').close());
+
+$('#pick').onclick=()=>$('#file').click();
+$('#file').onchange=e=>e.target.files[0]&&load(e.target.files[0]);
+$('#again').onclick=()=>{if(confirm('Al importar otra copia se sustituirán los datos guardados. ¿Continuar?'))$('#file').click()};
+const dz=$('#drop');
+['dragenter','dragover'].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.add('over')}));
+['dragleave','drop'].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.remove('over')}));
+dz.addEventListener('drop',e=>e.dataTransfer.files[0]&&load(e.dataTransfer.files[0]));
+boot();
+</script>
+</body>
+</html>

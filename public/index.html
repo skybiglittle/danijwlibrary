@@ -21,7 +21,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
 /* importar */
-#intro{min-height:100svh;display:grid;align-content:center;gap:28px;padding:40px 0}
+#intro{min-height:calc(100svh - 64px);display:grid;align-content:center;gap:28px;padding:40px 0}
 #intro h1{font-size:clamp(2.4rem,7vw,4.6rem);max-width:12ch}
 #intro p{max-width:46ch;color:var(--mute);margin:0}
 #drop{border:2px dashed var(--accent);border-radius:20px;padding:44px 24px;text-align:center;background:var(--card);transition:background .15s,transform .15s;max-width:560px}
@@ -29,7 +29,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #drop strong{display:block;font:400 1.35rem "Young Serif",serif;margin-bottom:6px}
 #drop span{color:var(--mute);font-size:.95rem}
 .btn{margin-top:18px;background:var(--accent);color:var(--on);border:0;border-radius:999px;padding:12px 26px;font-weight:600}
-#err{color:#B3261E;min-height:1.5em;margin:0}
+#err,#lerr{color:#B3261E;min-height:1.5em;margin:0}
 .priv{font-size:.88rem}
 /* panel */
 #app{display:none;padding-bottom:80px}
@@ -81,10 +81,43 @@ dialog img{max-width:94vw;max-height:90vh;border-radius:10px;display:block}
 .empty{color:var(--mute);padding:30px 0}
 @media (max-width:600px){.book{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* conmutador y lectura */
+.sw{display:flex;gap:6px;padding:14px 0 0;flex-wrap:wrap}
+.sw button{background:none;border:1px solid var(--line);border-radius:999px;padding:8px 18px;font-weight:500;color:var(--mute)}
+.sw button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--on)}
+#lect{display:none;padding-bottom:80px}
+.pb{height:10px;border-radius:999px;background:var(--soft);overflow:hidden;margin:6px 0 10px}
+.pb i,.mb i{display:block;height:100%;background:var(--accent)}
+.nx{display:flex;flex-wrap:wrap;gap:14px 24px;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:6px 18px 6px 6px;padding:18px 22px;margin:18px 0 8px}
+.nx>div:first-child{display:grid;gap:2px}
+.nx strong{font:400 1.6rem "Young Serif",serif}
+.nx .lb{font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.nx .su{color:var(--mute);font-size:.92rem}
+.nxa{display:flex;gap:8px;flex-wrap:wrap}
+.nxb{background:var(--accent);color:var(--on);border:0;border-radius:999px;padding:11px 22px;font-weight:600}
+.sh{margin:34px 0 8px;font-size:1.5rem;display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.sh small{font:400 .9rem "Instrument Sans",sans-serif;color:var(--mute)}
+.bk{border-top:1px solid var(--line)}
+.bk summary{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;padding:14px 0;cursor:pointer;list-style:none;min-height:44px}
+.bk summary::-webkit-details-marker{display:none}
+.bk .nm{font:400 1.15rem "Young Serif",serif}
+.bk .nm::before{content:"›";display:inline-block;width:1.1em;color:var(--mute);transition:transform .15s}
+.bk[open] .nm::before{transform:rotate(90deg)}
+.bk .ct{color:var(--mute);font-variant-numeric:tabular-nums}
+.bk.done .ct{color:var(--accent);font-weight:600}
+.mb{grid-column:1/-1;height:6px;border-radius:999px;background:var(--soft);overflow:hidden}
+.mb i{width:0}
+.chs{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:8px;padding:6px 0 12px}
+.ch{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;font-weight:500}
+.ch[aria-pressed="true"]{background:var(--accent);color:var(--on);border-color:var(--accent)}
+.ch.hl{outline:3px solid var(--accent);outline-offset:2px}
+.bf{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:0 0 16px;color:var(--mute);font-size:.9rem}
+.ba{display:flex;gap:8px}
 </style>
 </head>
 <body>
 <main class="wrap">
+<div class="sw" role="tablist" aria-label="Sección"><button role="tab" data-s="cuaderno" aria-selected="true">Cuaderno</button><button role="tab" data-s="lectura" aria-selected="false">Lectura de la Biblia</button></div>
 <section id="intro">
   <h1>Tu cuaderno de JW Library</h1>
   <p>Importa tu copia de seguridad una vez y tus notas, subrayados e imágenes quedarán guardados aquí.</p>
@@ -103,6 +136,12 @@ dialog img{max-width:94vw;max-height:90vh;border-radius:10px;display:block}
   <div class="hero"><h1>Tu biblioteca</h1><p id="lead"></p><div class="stats" id="stats"></div></div>
   <nav role="tablist" id="tabs"></nav>
   <div id="view"></div>
+</section>
+
+<section id="lect">
+  <div class="hero"><h1>Lectura de la Biblia</h1><p>Marca cada capítulo que leas. Se guarda en tu base de datos, aparte del cuaderno, y no depende de ninguna copia importada.</p></div>
+  <p id="lerr" role="alert"></p>
+  <div id="lv"><p class="empty">Cargando…</p></div>
 </section>
 </main>
 <dialog id="dlg"><img id="big" alt=""></dialog>
@@ -123,8 +162,8 @@ async function boot(){
     const r=await fetch('/api/data');
     if(!r.ok)throw new Error('El servidor respondió '+r.status);
     D=await r.json();
-    if(D.empty){$('#app').style.display='none';$('#intro').style.display='grid';return}
-    show();
+    if(D.empty){$('#app').style.display='none';$('#intro').style.display='grid';applySec();return}
+    show();applySec();
   }catch(e){$('#err').textContent='No se pudieron cargar los datos: '+e.message}
 }
 async function load(file){
@@ -205,6 +244,121 @@ const dz=$('#drop');
 ['dragenter','dragover'].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.add('over')}));
 ['dragleave','drop'].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.remove('over')}));
 dz.addEventListener('drop',e=>e.dataTransfer.files[0]&&load(e.dataTransfer.files[0]));
+/* ===== Lectura de la Biblia (independiente del cuaderno) ===== */
+let sec=(()=>{try{return localStorage.sec==='lectura'?'lectura':'cuaderno'}catch(e){return'cuaderno'}})();
+function applySec(){
+  const L=sec==='lectura';
+  $('#lect').style.display=L?'block':'none';
+  if(L){$('#intro').style.display='none';$('#app').style.display='none'}
+  else if(D.empty||!D.notes){$('#intro').style.display='grid';$('#app').style.display='none'}
+  else{$('#intro').style.display='none';$('#app').style.display='block'}
+  document.querySelectorAll('.sw button').forEach(b=>b.setAttribute('aria-selected',b.dataset.s===sec));
+}
+$('.sw').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sec=b.dataset.s;try{localStorage.sec=sec}catch(x){}applySec();if(sec==='lectura')lectInit();window.scrollTo(0,0)});
+
+let R=null;const rseq={};
+const NOMBRE=b=>b===19?'Salmos':BOOKS[b-1];
+const cita=(b,c)=>BOOKS[b-1]+' '+c;
+const rk=(b,c)=>b+':'+c;
+const fd=d=>fmt(d,{day:'numeric',month:'short',year:'numeric'});
+const nR=b=>{let n=0;for(let c=1;c<=R.ch[b-1];c++)if(R.read.has(rk(b,c)))n++;return n};
+
+async function lectInit(){if(R)return renderLect();await lectLoad()}
+async function lectLoad(){
+  $('#lerr').textContent='';
+  try{
+    const r=await fetch('/api/reading');
+    if(!r.ok)throw new Error('El servidor respondió '+r.status);
+    const j=await r.json();
+    R={ch:j.chapters,read:new Map(j.read.map(x=>[rk(x.book,x.chapter),x.read_at])),off:[0]};
+    R.ch.forEach(n=>R.off.push(R.off[R.off.length-1]+n));
+    renderLect();
+  }catch(e){
+    $('#lv').innerHTML='<p class="empty">No se pudo cargar tu lectura: '+esc(e.message)+' <button class="ghost" id="lretry">Reintentar</button></p>';
+    $('#lretry').onclick=lectLoad;
+  }
+}
+const bookHtml=b=>`<details class="bk" id="bk${b}" data-b="${b}"><summary><span class="nm">${esc(NOMBRE(b))}</span><span class="ct"></span><span class="mb"><i></i></span></summary><div class="chs">${Array.from({length:R.ch[b-1]},(_,i)=>`<button class="ch" data-c="${i+1}" aria-pressed="false">${i+1}</button>`).join('')}</div><div class="bf"><span class="dt"></span><span class="ba"><button class="ghost" data-all="${b}">Marcar todo</button><button class="ghost" data-none="${b}">Quitar todo</button></span></div></details>`;
+function renderLect(){
+  const part=(t,a,z,id)=>`<h2 class="sh">${t}<small id="${id}"></small></h2>`+Array.from({length:z-a+1},(_,i)=>bookHtml(a+i)).join('');
+  $('#lv').innerHTML='<div id="lsum"></div><div id="lnext"></div>'+part('Escrituras Hebreas y Arameas',1,39,'c1')+part('Escrituras Griegas Cristianas',40,66,'c2');
+  for(let b=1;b<=66;b++)refreshBook(b);
+  refreshSum();refreshNext();
+}
+function refreshBook(b){
+  const el=$('#bk'+b),n=nR(b),t=R.ch[b-1],done=n===t;
+  el.classList.toggle('done',done);
+  el.querySelector('.ct').textContent=(done?'✓ ':'')+n+'/'+t;
+  el.querySelector('.mb i').style.width=(n/t*100)+'%';
+  el.querySelectorAll('.ch').forEach(x=>{
+    const c=+x.dataset.c,d=R.read.get(rk(b,c));
+    x.setAttribute('aria-pressed',!!d);
+    x.title=d?'Leído el '+fd(d):'';
+    x.setAttribute('aria-label','Capítulo '+c+(d?', leído el '+fd(d):', sin leer'));
+  });
+  let last=null;
+  for(let c=1;c<=t;c++){const d=R.read.get(rk(b,c));if(d&&(!last||d>last.d||(d===last.d&&c>last.c)))last={c,d}}
+  el.querySelector('.dt').textContent=!last?'Sin empezar':done?'Terminado el '+fd(last.d):'Último marcado: capítulo '+last.c+' · '+fd(last.d);
+}
+function refreshSum(){
+  const hechos=(a,z)=>{let l=0;for(let b=a;b<=z;b++)if(nR(b)===R.ch[b-1])l++;return l};
+  const libros=hechos(1,66),tot=R.off[66],caps=R.read.size;
+  $('#lsum').innerHTML=`<div class="stats"><div><b>${libros}/66</b><span>libros leídos</span></div><div><b>${caps}/${tot}</b><span>capítulos leídos · ${Math.round(caps/tot*100)} %</span></div></div><div class="pb" role="progressbar" aria-label="Progreso total" aria-valuemin="0" aria-valuemax="${tot}" aria-valuenow="${caps}"><i style="width:${caps/tot*100}%"></i></div>`;
+  $('#c1').textContent=hechos(1,39)+'/39 libros';
+  $('#c2').textContent=hechos(40,66)+'/27 libros';
+}
+// Último capítulo marcado (el más reciente; en empate, el más avanzado) y el primero sin leer a partir de ahí.
+function nextUp(){
+  const total=R.off[66];let last=null;
+  R.read.forEach((d,k)=>{const [b,c]=k.split(':').map(Number);
+    if(!last||d>last.d||(d===last.d&&(b>last.b||(b===last.b&&c>last.c))))last={b,c,d}});
+  const start=last?R.off[last.b-1]+last.c:0;
+  for(let i=0;i<total;i++){
+    const p=(start+i)%total;let b=1;while(R.off[b]<=p)b++;
+    const c=p-R.off[b-1]+1;
+    if(!R.read.has(rk(b,c)))return{last,next:{b,c}};
+  }
+  return{last,next:null};
+}
+function refreshNext(){
+  const r=nextUp(),el=$('#lnext');
+  if(!r.next){el.innerHTML='<div class="nx"><div><strong>¡Has leído toda la Biblia!</strong><span class="su">Todos los capítulos están marcados.</span></div></div>';return}
+  const {b,c}=r.next;
+  el.innerHTML=`<div class="nx"><div><span class="lb">Continuar por aquí</span><strong>${esc(cita(b,c))}</strong><span class="su">${r.last?'Último marcado: '+esc(cita(r.last.b,r.last.c))+' · '+fd(r.last.d):'Todavía no has marcado ningún capítulo.'}</span></div><div class="nxa"><button class="nxb" id="nxok">Marcar como leído</button><button class="ghost" id="nxgo">Ir al capítulo</button></div></div>`;
+  $('#nxok').onclick=()=>setRead(b,[c],true);
+  $('#nxgo').onclick=()=>goTo(b,c);
+}
+function goTo(b,c){
+  const d=$('#bk'+b);d.open=true;
+  const x=d.querySelector('.ch[data-c="'+c+'"]');
+  d.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  x.classList.add('hl');x.focus({preventScroll:true});setTimeout(()=>x.classList.remove('hl'),2500);
+}
+async function setRead(b,chs,read){
+  const s=(rseq[b]=(rseq[b]||0)+1),now=new Date().toISOString();
+  chs.forEach(c=>{const k=rk(b,c);if(read){if(!R.read.has(k))R.read.set(k,now)}else R.read.delete(k)});
+  refreshBook(b);refreshSum();refreshNext();
+  try{
+    const r=await fetch('/api/reading',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({book:b,chapters:chs,read})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.error||('error '+r.status));
+    if(rseq[b]!==s)return;
+    for(let c=1;c<=R.ch[b-1];c++)R.read.delete(rk(b,c));
+    j.read.forEach(x=>R.read.set(rk(b,x.chapter),x.read_at));
+    refreshBook(b);refreshSum();refreshNext();
+  }catch(e){lectLoad();$('#lerr').textContent='No se pudo guardar: '+e.message}
+}
+$('#lect').addEventListener('click',e=>{
+  if(!R)return;
+  const ch=e.target.closest('.ch');
+  if(ch){const b=+ch.closest('.bk').dataset.b,c=+ch.dataset.c;setRead(b,[c],!R.read.has(rk(b,c)));return}
+  const all=e.target.closest('[data-all]');
+  if(all){const b=+all.dataset.all,miss=[];for(let c=1;c<=R.ch[b-1];c++)if(!R.read.has(rk(b,c)))miss.push(c);if(miss.length)setRead(b,miss,true);return}
+  const no=e.target.closest('[data-none]');
+  if(no){const b=+no.dataset.none;if(nR(b)&&confirm('¿Quitar todas las marcas de '+NOMBRE(b)+'?'))setRead(b,Array.from({length:R.ch[b-1]},(_,i)=>i+1),false)}
+});
+
+applySec();if(sec==='lectura')lectInit();
 boot();
 </script>
 </body>

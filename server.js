@@ -40,7 +40,16 @@ create table if not exists tags   (id int primary key, name text not null);
 create table if not exists note_tags (note_id int references notes(id) on delete cascade, tag_id int references tags(id) on delete cascade, primary key (note_id, tag_id));
 create table if not exists marks  (id int primary key, color int, book int, chapter int, loc_title text, key_symbol text, v1 int, v2 int);
 create table if not exists items  (id int primary key, label text, list_name text, pos int, thumb_media int references media(id), big_media int references media(id));
+create table if not exists reading (book int not null, chapter int not null, read_at timestamptz not null default now(), primary key (book, chapter));
 `;
+
+// Crea las tablas una sola vez (evita carreras entre peticiones simultáneas).
+let ready = null;
+const ensure = () => ready || (ready = pool.query(SCHEMA).catch(e => { ready = null; throw e; }));
+
+// Capítulos de cada uno de los 66 libros, en el orden de la Biblia (1.189 en total).
+const CHAPTERS = [50,40,27,36,34,24,21,4,31,24,22,25,29,36,10,13,10,42,150,31,12,8,66,52,5,48,12,14,3,9,1,4,7,3,3,3,2,14,4,
+  28,16,24,21,28,16,16,13,6,6,4,4,5,3,6,4,3,1,13,5,5,3,5,1,1,1,22];
 
 function rows(db, sql) {
   const r = db.exec(sql)[0];
@@ -114,7 +123,7 @@ app.post('/api/import', upload.single('file'), async (req, res) => {
 
 app.get('/api/data', async (req, res) => {
   try {
-    await pool.query(SCHEMA);
+    await ensure();
     const meta = (await pool.query(`select value from meta where key='backup'`)).rows[0];
     if (!meta) return res.json({ empty: true });
     const q = async (s) => (await pool.query(s)).rows;
@@ -134,7 +143,7 @@ app.get('/api/data', async (req, res) => {
 
 app.get('/api/backup', async (req, res) => {
   try {
-    await pool.query(SCHEMA);
+    await ensure();
     const r = await pool.query('select name,data from backups where id=1');
     if (!r.rows[0]) return res.status(404).send('Todavía no hay ninguna copia guardada.');
     res.set('Content-Type', 'application/octet-stream')
@@ -156,5 +165,38 @@ app.get('/api/media/:id', async (req, res) => {
   }
 });
 
+// ---- Lectura de la Biblia ----
+// Tabla "reading" aparte: la importación de copias NO la toca, así que tu progreso se conserva.
+app.get('/api/reading', async (req, res) => {
+  try {
+    await ensure();
+    const r = await pool.query('select book, chapter, read_at from reading order by book, chapter');
+    res.json({ chapters: CHAPTERS, read: r.rows });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.post('/api/reading', express.json({ limit: '100kb' }), async (req, res) => {
+  try {
+    await ensure();
+    const { book, chapters, read } = req.body || {};
+    const b = Number(book);
+    if (!Number.isInteger(b) || b < 1 || b > 66) return res.status(400).json({ error: 'Libro no válido.' });
+    const max = CHAPTERS[b - 1];
+    const chs = [...new Set((Array.isArray(chapters) ? chapters : []).map(Number))].filter(c => Number.isInteger(c) && c >= 1 && c <= max);
+    if (!chs.length) return res.status(400).json({ error: 'Capítulos no válidos.' });
+    if (read) await pool.query('insert into reading(book, chapter) select $1::int, unnest($2::int[]) on conflict do nothing', [b, chs]);
+    else await pool.query('delete from reading where book = $1::int and chapter = any($2::int[])', [b, chs]);
+    const r = await pool.query('select chapter, read_at from reading where book = $1::int order by chapter', [b]);
+    res.json({ book: b, read: r.rows });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
+ensure().catch(e => console.error('No se pudo preparar la base de datos:', e.message));
 app.listen(PORT, () => console.log('Escuchando en el puerto ' + PORT));

@@ -147,6 +147,7 @@ app.get('/api/data', async (req, res) => {
       });
       notes.unshift({ ...w, id: -w.id, tags: wt });
     }
+    notes.sort((a, b) => new Date(b.cr || 0) - new Date(a.cr || 0));
     res.json({ meta: meta.value, notes, tags, marks, items });
   } catch (e) {
     console.error(e);
@@ -179,7 +180,7 @@ app.get('/api/media/:id', async (req, res) => {
   }
 });
 
-webnotes.routes(app, pool, ensure);
+webnotes.routes(app, pool, ensure, CHAPTERS);
 
 // ---- Lectura de la Biblia ----
 // Tabla "reading" aparte: la importación de copias NO la toca, así que tu progreso se conserva.

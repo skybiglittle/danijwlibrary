@@ -46,20 +46,38 @@ async function addToBackup(buffer, notes) {
   return zip.toBuffer();
 }
 
-function routes(app, pool, ensure) {
+function routes(app, pool, ensure, chapters) {
   const wrap = (fn) => async (req, res) => {
     try { await ensure(); await fn(req, res); } catch (e) { console.error(e); res.status(500).json({ error: e.message }); }
   };
-  app.post('/api/notes', express.json({ limit: '200kb' }), wrap(async (req, res) => {
-    const b = req.body || {};
+  // Lee y valida el formulario; sirve para crear y para editar.
+  const read = (b = {}) => {
     const title = String(b.title || '').trim().slice(0, 300);
     const content = String(b.content || '').trim();
-    const [book, chapter, verse] = [b.book, b.chapter, b.verse].map((x) => parseInt(x, 10) || null);
-    if (!title && !content) return res.status(400).json({ error: 'La nota está vacía.' });
-    if (book && (book < 1 || book > 66 || !chapter || chapter < 1 || chapter > 150)) return res.status(400).json({ error: 'Indica un capítulo válido.' });
+    const num = (x) => (String(x ?? '').trim() === '' ? null : Number(x));
+    const [book, chapter, verse] = [b.book, b.chapter, b.verse].map(num);
+    if (!title && !content) return { error: 'La nota está vacía.' };
+    if (book !== null) {
+      const max = chapters[book - 1];
+      if (!max) return { error: 'Libro no válido.' };
+      if (!Number.isInteger(chapter) || chapter < 1 || chapter > max) return { error: `Ese libro tiene capítulos del 1 al ${max}.` };
+      if (verse !== null && (!Number.isInteger(verse) || verse < 1 || verse > 176)) return { error: 'Versículo no válido.' };
+    }
     const tags = [...new Set(String(b.tags || '').split(',').map((t) => t.trim()).filter(Boolean))];
-    await pool.query('insert into web_notes(guid,title,content,book,chapter,verse,tags) values($1,$2,$3,$4,$5,$6,$7)',
-      [crypto.randomUUID(), title, content, book, book && chapter, book && verse, JSON.stringify(tags)]);
+    return { values: [title, content, book, book && chapter, book && verse, JSON.stringify(tags)] };
+  };
+  const json = express.json({ limit: '200kb' });
+  app.post('/api/notes', json, wrap(async (req, res) => {
+    const n = read(req.body);
+    if (n.error) return res.status(400).json({ error: n.error });
+    await pool.query('insert into web_notes(title,content,book,chapter,verse,tags,guid) values($1,$2,$3,$4,$5,$6,$7)', [...n.values, crypto.randomUUID()]);
+    res.json({ ok: true });
+  }));
+  app.put('/api/notes/:id', json, wrap(async (req, res) => {
+    const n = read(req.body);
+    if (n.error) return res.status(400).json({ error: n.error });
+    const r = await pool.query('update web_notes set title=$1,content=$2,book=$3,chapter=$4,verse=$5,tags=$6 where id=$7', [...n.values, parseInt(req.params.id, 10) || 0]);
+    if (!r.rowCount) return res.status(404).json({ error: 'Esa nota ya no existe.' });
     res.json({ ok: true });
   }));
   app.delete('/api/notes/:id', wrap(async (req, res) => {

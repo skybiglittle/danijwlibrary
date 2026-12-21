@@ -72,8 +72,15 @@ async function upsert(client, table, cols, data) {
   return total;
 }
 
+// Avance de cada importación en curso, para la barra de progreso.
+const progress = new Map();
+app.get('/api/import/progress', (req, res) => res.set('Cache-Control', 'no-store').json(progress.get(req.query.id) || {}));
+
 app.post('/api/import', upload.single('file'), async (req, res) => {
+  const pid = String(req.query.pid || '');
+  const step = (pct, paso) => { if (pid) progress.set(pid, { pct, paso }); };
   try {
+    step(42, 'Leyendo la copia');
     if (!req.file) return res.status(400).json({ error: 'No llegó ningún archivo.' });
     const zip = new AdmZip(req.file.buffer);
     const dbEntry = zip.getEntry('userData.db');
@@ -96,6 +103,7 @@ app.post('/api/import', upload.single('file'), async (req, res) => {
     try {
       await client.query('begin');
       // una importación a la vez
+      step(50, 'Preparando la base de datos');
       await client.query('select pg_advisory_xact_lock(727001)');
       await client.query(SCHEMA + webnotes.TABLE);
 
@@ -106,6 +114,7 @@ app.post('/api/import', upload.single('file'), async (req, res) => {
         return res.json({ ...counts, unchanged: true });
       }
 
+      step(55, `Guardando ${notes.length} notas`);
       // quita lo que ya no está en la copia (notas, etiquetas, subrayados, listas)
       const prune = (table, list) => client.query(`delete from ${table} where not (id = any($1::int[]))`, [list.map(x => x.id)]);
       await prune('notes', notes);
@@ -116,6 +125,7 @@ app.post('/api/import', upload.single('file'), async (req, res) => {
         notes.map(x => ({ id: x.id, title: x.title, content: x.content, created: x.cr, verse: x.verse, color: x.col, book: x.b, chapter: x.c, loc_title: x.lt, key_symbol: x.ks })));
       counts.newNotes = n.added;
       counts.updatedNotes = n.updated;
+      step(68, 'Guardando etiquetas y subrayados');
       await upsert(client, 'tags', ['name'], tags);
       await upsert(client, 'marks', ['color', 'book', 'chapter', 'loc_title', 'key_symbol', 'v1', 'v2'],
         marks.map(x => ({ id: x.id, color: x.col, book: x.b, chapter: x.c, loc_title: x.lt, key_symbol: x.ks, v1: x.v1, v2: x.v2 })));
@@ -141,7 +151,8 @@ app.post('/api/import', upload.single('file'), async (req, res) => {
       };
 
       const list = [];
-      for (const it of items) {
+      for (const [i, it] of items.entries()) {
+        step(75 + Math.round(i / items.length * 17), `Guardando imagen ${i + 1} de ${items.length}`);
         const big = await saveMedia(it.fp, it.mt);
         if (!big) continue;
         const thumb = (await saveMedia(it.th, 'image/jpeg')) || big;
@@ -151,12 +162,14 @@ app.post('/api/import', upload.single('file'), async (req, res) => {
       await upsert(client, 'items', ['label', 'list_name', 'pos', 'thumb_media', 'big_media'], list);
       await client.query('delete from media m where not exists (select 1 from items i where i.thumb_media = m.id or i.big_media = m.id)');
 
+      step(93, 'Guardando la copia');
       const fileName = Buffer.from(req.file.originalname || 'copia.jwlibrary', 'latin1').toString('utf8');
       await client.query('insert into backups(id,name,size,data) values(1,$1,$2,$3) on conflict (id) do update set name=excluded.name, size=excluded.size, data=excluded.data, uploaded=now()', [fileName, req.file.size, req.file.buffer]);
       const um = man.userDataBackup || {};
       await client.query('insert into meta values($1,$2) on conflict (key) do update set value=excluded.value', ['backup', JSON.stringify({ device: um.deviceName || null, saved: um.lastModifiedDate || man.creationDate || null, importedAt: new Date().toISOString(), fileName, fileSize: req.file.size, hasBackup: true })]);
       // las notas web que ya vienen en la copia dejan de estar pendientes
       await client.query('delete from web_notes where guid = any($1::text[])', [guids]);
+      step(98, 'Terminando');
       await client.query('commit');
     } catch (e) {
       await client.query('rollback');
@@ -168,6 +181,8 @@ app.post('/api/import', upload.single('file'), async (req, res) => {
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: 'No se pudo importar: ' + e.message });
+  } finally {
+    progress.delete(pid);
   }
 });
 

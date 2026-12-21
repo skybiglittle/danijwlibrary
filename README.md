@@ -31,3 +31,9 @@ Abre http://localhost:3000
 - Las imágenes y el archivo original se guardan en la propia base de datos (bytea); con tu copia actual ocupa unos 13 MB de los 500 MB del plan gratuito de Neon.
 - En el plan gratuito de Render la web se duerme tras un rato sin uso y tarda unos segundos en despertar.
 - Sin `APP_PASSWORD` el servidor no arranca, para que tus notas nunca queden públicas.
+
+## Vistas de las notas
+- **Compacta** (por defecto): tarjetas pequeñas con la cita, el comienzo de la nota y las etiquetas. Al tocar una se agranda en el sitio.
+- **Completa**: las notas enteras en columnas.
+- **Una a una**: una tarjeta grande y, debajo, los números para ir cambiando (también con flechas del teclado o deslizando en el móvil).
+- Las imágenes tienen vista **Cuadrícula** y **Una a una**. La vista elegida se recuerda en cada dispositivo.

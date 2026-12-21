@@ -1,6 +1,18 @@
 (() => {
   const dlg = document.createElement('dialog');
-  dlg.style.cssText = 'width:min(94vw,520px);border:0;border-radius:12px;padding:18px';
+  dlg.className = 'nota';
+  const css = document.createElement('style');
+  css.textContent = `
+    dialog.nota{width:min(94vw,520px);max-height:90vh;overflow:auto;padding:22px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink)}
+    .nota :is(input,select,textarea){width:100%;min-width:0;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+    .nota textarea{resize:vertical}
+    .nota .btn{margin:0}
+    .nota a{color:var(--accent)}
+    .nota p{margin:0}
+    .nota #nerr{color:#B3261E}
+    .nota #nerr:empty,.nota #npend:empty{display:none}
+  `;
+  document.head.append(css);
   dlg.innerHTML = `<form method="dialog" id="nf" style="display:grid;gap:10px">
     <h3 style="margin:0">Nueva nota</h3>
     <select name="book"><option value="">Sin versículo</option>${BOOKS.map((b, i) => `<option value="${i + 1}">${b}</option>`).join('')}</select>

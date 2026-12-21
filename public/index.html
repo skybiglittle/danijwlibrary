@@ -176,6 +176,7 @@ dialog img{max-width:94vw;max-height:90vh;border-radius:10px;display:block}
 .pass span{border-radius:4px}
 @media (max-width:520px){.vsw button .lbl{display:none}.vsw button[aria-pressed="true"] .lbl{display:inline}.note.solo{padding:22px 20px 18px 26px}.note.open{padding:20px 18px 16px 24px}}
 @media (prefers-reduced-motion:reduce){.note,.photo{animation:none!important}.note.mini:hover,.fig:hover{transform:none}}
+.note time.web{border:1px dashed var(--accent);color:var(--accent)}
 </style>
 </head>
 <body>
@@ -273,7 +274,7 @@ const VIEWS=[['compacta','Compacta','▦'],['completa','Completa','☰'],['una',
 const nst=n=>{const c=COL[n.col];return c?`--mk:${c[1]}99;--ac:${c[1]}`:''};
 const plain=s=>String(s||'').split('\n').map(l=>l.trim().replace(/^#{1,4}\s+/,'')).filter(Boolean).join(' ');
 const fday=n=>fmt(n.cr,{day:'numeric',month:'short'});
-const head=(n,full)=>`<header><h3>${esc(ref(n))}</h3><time datetime="${esc(n.cr||'')}">${full?fmt(n.cr):fday(n)}</time></header>`;
+const head=(n,full)=>`<header><h3>${esc(ref(n))}</h3><time datetime="${esc(n.cr||'')}"${n.id<0?' class="web" title="Creada en la web, pendiente de pasar a tu copia"':''}>${full?fmt(n.cr):fday(n)}</time></header>`;
 const quote=(n,cl)=>n.title?`<blockquote${cl?' class="cl2"':''}><span class="mk">«${esc(n.title)}…»</span></blockquote>`:'';
 const tagsOf=(n,max)=>{if(!n.tags.length)return '';const t=max?n.tags.slice(0,max):n.tags;
   return `<footer>${t.map(x=>`<span class="tag">${esc(x.name)}</span>`).join('')}${max&&n.tags.length>max?`<span class="tag more">+${n.tags.length-max}</span>`:''}</footer>`};

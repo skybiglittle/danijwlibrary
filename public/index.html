@@ -183,9 +183,9 @@ dialog img{max-width:94vw;max-height:90vh;border-radius:10px;display:block}
 <div class="sw" role="tablist" aria-label="Sección"><button role="tab" data-s="cuaderno" aria-selected="true">Cuaderno</button><button role="tab" data-s="lectura" aria-selected="false">Lectura de la Biblia</button></div>
 <section id="intro">
   <h1>Tu cuaderno de JW Library</h1>
-  <p>Importa tu copia de seguridad una vez y tus notas, subrayados e imágenes quedarán guardados aquí.</p>
+  <p>Importa tu  de seguridad una vez y tus notas, subrayados e imágenes quedarán guardados aquí.</p>
   <div id="drop">
-    <strong>Suelta aquí tu copia de seguridad</strong>
+    <strong>Suelta aquí tu  de seguridad</strong>
     <span>o elige el archivo desde tu dispositivo</span><br>
     <button class="btn" id="pick">Elegir archivo .jwlibrary</button>
     <input id="file" type="file" accept=".jwlibrary,.zip" hidden>
@@ -195,14 +195,14 @@ dialog img{max-width:94vw;max-height:90vh;border-radius:10px;display:block}
 </section>
 
 <section id="app">
-  <div class="top"><span id="meta"></span><span class="acts"><a class="ghost" id="dl" href="/api/backup" download hidden>Descargar copia</a><button class="ghost" id="again">Importar otra copia</button></span></div>
+  <div class="top"><span id="meta"></span><span class="acts"><a class="ghost" id="dl" href="/api/backup" download hidden>Descargar </a><button class="ghost" id="again">Importar otra </button></span></div>
   <div class="hero"><h1>Tu biblioteca</h1><p id="lead"></p><div class="stats" id="stats"></div></div>
   <nav role="tablist" id="tabs"></nav>
   <div id="view"></div>
 </section>
 
 <section id="lect">
-  <div class="hero"><h1>Lectura de la Biblia</h1><p>Marca cada capítulo que leas. Se guarda en tu base de datos, aparte del cuaderno, y no depende de ninguna copia importada.</p></div>
+  <div class="hero"><h1>Lectura de la Biblia</h1><p>Marca cada capítulo que leas. Se guarda en tu base de datos, aparte del cuaderno, y no depende de ninguna  importada.</p></div>
   <p id="lerr" role="alert"></p>
   <div id="lv"><p class="empty">Cargando…</p></div>
 </section>
@@ -250,7 +250,8 @@ function show(){
   tab='notas';filtro=null;busca='';nopen=null;nidx=0;iidx=0;
   const fechas=D.notes.map(n=>n.cr).filter(Boolean).sort();
   const um=D.meta||{};
-  $('#meta').textContent=(um.device?'Copia de '+um.device+' · ':'')+'guardada el '+fmt(um.saved);
+ $('#meta').textContent=(um.device?'Copia de '+um.device+' · ':'')+'guardada el '+fmt(um.saved)+(um.importedAt?' · importada el '+fmt(um.importedAt,{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}):'');
+  
   const dl=$('#dl');dl.hidden=!um.hasBackup;if(um.fileName)dl.title=um.fileName+' · '+(um.fileSize/1048576).toFixed(1)+' MB';
   $('#lead').textContent=D.notes.length?`Has escrito ${D.notes.length} notas${fechas.length?' entre el '+fmt(fechas[0],{day:'numeric',month:'long'})+' y el '+fmt(fechas[fechas.length-1]):''}, y marcado ${D.marks.length} pasajes con colores.`:'Esta copia no tiene notas todavía, pero puedes ver tus subrayados e imágenes.';
   const st=[[D.notes.length,'notas'],[D.marks.length,'subrayados'],[D.tags.length,'etiquetas'],[D.items.length,'imágenes']];

@@ -5,6 +5,7 @@ const initSqlJs = require('sql.js');
 const { Pool } = require('pg');
 const crypto = require('crypto');
 const path = require('path');
+const webnotes = require('./webnotes');
 
 const { DATABASE_URL, APP_PASSWORD, PORT = 3000 } = process.env;
 if (!DATABASE_URL || !APP_PASSWORD) {
@@ -45,7 +46,7 @@ create table if not exists reading (book int not null, chapter int not null, rea
 
 // Crea las tablas una sola vez (evita carreras entre peticiones simultáneas).
 let ready = null;
-const ensure = () => ready || (ready = pool.query(SCHEMA).catch(e => { ready = null; throw e; }));
+const ensure = () => ready || (ready = pool.query(SCHEMA + webnotes.TABLE).catch(e => { ready = null; throw e; }));
 
 // Capítulos de cada uno de los 66 libros, en el orden de la Biblia (1.189 en total).
 const CHAPTERS = [50,40,27,36,34,24,21,4,31,24,22,25,29,36,10,13,10,42,150,31,12,8,66,52,5,48,12,14,3,9,1,4,7,3,3,3,2,14,4,
@@ -72,12 +73,13 @@ app.post('/api/import', upload.single('file'), async (req, res) => {
     const nt = rows(lite, `select NoteId nid,TagId tid from TagMap where NoteId is not null`);
     const marks = rows(lite, `select u.UserMarkId id,u.ColorIndex col,l.BookNumber b,l.ChapterNumber c,l.Title lt,l.KeySymbol ks,min(r.Identifier) v1,max(r.Identifier) v2 from UserMark u join Location l on l.LocationId=u.LocationId left join BlockRange r on r.UserMarkId=u.UserMarkId group by u.UserMarkId`);
     const items = rows(lite, `select p.PlaylistItemId id,p.Label label,p.ThumbnailFilePath th,i.FilePath fp,i.MimeType mt,(select t.Name from TagMap m join Tag t on t.TagId=m.TagId where m.PlaylistItemId=p.PlaylistItemId limit 1) lista,(select m.Position from TagMap m where m.PlaylistItemId=p.PlaylistItemId limit 1) pos from PlaylistItem p left join PlaylistItemIndependentMediaMap x on x.PlaylistItemId=p.PlaylistItemId left join IndependentMedia i on i.IndependentMediaId=x.IndependentMediaId`);
+    const guids = rows(lite, 'select Guid g from Note').map(x => x.g);
     lite.close();
 
     const client = await pool.connect();
     try {
       await client.query('begin');
-      await client.query(SCHEMA);
+      await client.query(SCHEMA + webnotes.TABLE);
       await client.query('truncate items, marks, note_tags, tags, notes, media, meta, backups restart identity cascade');
 
       const cache = new Map();
@@ -107,6 +109,8 @@ app.post('/api/import', upload.single('file'), async (req, res) => {
       await client.query('insert into backups(id,name,size,data) values(1,$1,$2,$3)', [fileName, req.file.size, req.file.buffer]);
       const um = man.userDataBackup || {};
       await client.query('insert into meta values($1,$2)', ['backup', JSON.stringify({ device: um.deviceName || null, saved: um.lastModifiedDate || man.creationDate || null, importedAt: new Date().toISOString(), fileName, fileSize: req.file.size, hasBackup: true })]);
+      // las notas web que ya vienen en la copia dejan de estar pendientes
+      await client.query('delete from web_notes where guid = any($1::text[])', [guids]);
       await client.query('commit');
     } catch (e) {
       await client.query('rollback');
@@ -128,12 +132,21 @@ app.get('/api/data', async (req, res) => {
     if (!meta) return res.json({ empty: true });
     const q = async (s) => (await pool.query(s)).rows;
     const notes = await q(`select id,title,content,created cr,verse,color col,book b,chapter c,loc_title lt,key_symbol ks from notes order by created desc`);
+    const web = await q(`select id,guid,title,content,created cr,verse,book b,chapter c,tags from web_notes order by created desc`);
     const nt = await q(`select nt.note_id nid,t.id tid,t.name from note_tags nt join tags t on t.id=nt.tag_id`);
     notes.forEach(n => (n.tags = nt.filter(x => x.nid === n.id).map(x => ({ tid: x.tid, name: x.name }))));
     const tags = await q(`select t.id,t.name,count(*)::int n from tags t join note_tags nt on nt.tag_id=t.id group by t.id order by n desc,t.name`);
     const marks = await q(`select id,color col,book b,chapter c,loc_title lt,key_symbol ks,v1,v2 from marks order by book,chapter,v1`);
     const items = (await q(`select id,label,list_name lista,thumb_media th,big_media bg from items order by pos nulls last,id`))
       .map(i => ({ id: i.id, label: i.label, lista: i.lista, thumb: '/api/media/' + i.th, big: '/api/media/' + i.bg }));
+    for (const w of [...web].reverse()) {
+      const wt = w.tags.map(name => {
+        let t = tags.find(x => x.name === name);
+        if (t) t.n++; else tags.push((t = { id: -(tags.length + 1), name, n: 1 }));
+        return { tid: t.id, name };
+      });
+      notes.unshift({ ...w, id: -w.id, tags: wt });
+    }
     res.json({ meta: meta.value, notes, tags, marks, items });
   } catch (e) {
     console.error(e);
@@ -146,9 +159,10 @@ app.get('/api/backup', async (req, res) => {
     await ensure();
     const r = await pool.query('select name,data from backups where id=1');
     if (!r.rows[0]) return res.status(404).send('Todavía no hay ninguna copia guardada.');
+    const web = req.query.original ? [] : (await pool.query('select * from web_notes order by id')).rows;
     res.set('Content-Type', 'application/octet-stream')
-      .set('Content-Disposition', "attachment; filename*=UTF-8''" + encodeURIComponent(r.rows[0].name))
-      .send(r.rows[0].data);
+      .set('Content-Disposition', "attachment; filename*=UTF-8''" + encodeURIComponent(web.length ? r.rows[0].name.replace(/(\.jwlibrary)?$/i, '_con_notas.jwlibrary') : r.rows[0].name))
+      .send(web.length ? await webnotes.addToBackup(r.rows[0].data, web) : r.rows[0].data);
   } catch (e) {
     console.error(e);
     res.sendStatus(500);
@@ -164,6 +178,8 @@ app.get('/api/media/:id', async (req, res) => {
     res.sendStatus(500);
   }
 });
+
+webnotes.routes(app, pool, ensure);
 
 // ---- Lectura de la Biblia ----
 // Tabla "reading" aparte: la importación de copias NO la toca, así que tu progreso se conserva.

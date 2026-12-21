@@ -113,6 +113,69 @@ dialog img{max-width:94vw;max-height:90vh;border-radius:10px;display:block}
 .ch.hl{outline:3px solid var(--accent);outline-offset:2px}
 .bf{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:0 0 16px;color:var(--mute);font-size:.9rem}
 .ba{display:flex;gap:8px}
+
+/* ===== tarjetas: aspecto nuevo ===== */
+.note{position:relative;border:1px solid var(--line);border-radius:14px;padding:20px 22px 16px 26px;margin:0 0 18px;overflow:hidden;
+  box-shadow:0 1px 2px rgba(0,0,0,.06),0 8px 20px -14px rgba(0,0,0,.35);transition:transform .15s,box-shadow .15s,border-color .15s}
+.note::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--ac,var(--accent))}
+.note header{align-items:center}
+.note h3{font-size:1.3rem}
+.note time{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:1px 10px;font-size:.78rem}
+.note blockquote{margin:12px 0 10px;line-height:1.5}
+.body{font-size:1rem;line-height:1.65}
+.tag{background:var(--soft);font-weight:500}
+.tag.more{background:none;border:1px solid var(--line);color:var(--mute)}
+.count{margin:0 0 14px;color:var(--mute);font-size:.9rem}
+/* selector de vista */
+.vsw{display:flex;gap:4px;margin-left:auto}
+.vsw button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-size:.9rem;font-weight:500;color:var(--mute);display:inline-flex;gap:6px;align-items:center}
+.vsw button[aria-pressed="true"]{background:var(--accent);color:var(--on);border-color:var(--accent)}
+.chipsrow{margin-top:-6px}
+/* vista compacta */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;align-items:start}
+.note.mini{margin:0;cursor:pointer;display:flex;flex-direction:column;gap:8px;padding:16px 18px 14px 22px;min-height:150px}
+.note.mini:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(0,0,0,.08),0 14px 28px -16px rgba(0,0,0,.45);border-color:var(--ac,var(--accent))}
+.note.mini h3{font-size:1.12rem}
+.note.mini blockquote{margin:0;font-size:.88rem}
+.cl2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pv{margin:0;font-size:.95rem;line-height:1.55;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink)}
+.pv.none{color:var(--mute);font-style:italic}
+.note.mini footer{margin-top:auto;padding-top:4px}
+.cue{font-size:.8rem;color:var(--accent);font-weight:600}
+.note.open{grid-column:1/-1;margin:0;padding:24px 28px 20px 32px;animation:pop .22s ease-out;border-color:var(--ac,var(--accent))}
+.note.open:focus{outline:none}
+.note.open h3{font-size:1.6rem}
+.nact{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
+/* una a una */
+.solo-wrap{max-width:740px;margin:0 auto}
+.note.solo{padding:28px 32px 24px 36px;margin:0;animation:fw .22s ease-out}
+.note.solo.bw,.photo.bw{animation-name:bw}
+.note.solo h3{font-size:1.75rem}
+.note.solo .body{font-size:1.05rem}
+.pager{display:flex;align-items:center;justify-content:center;gap:6px;margin:22px 0 8px}
+.pns{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.pn,.pa{min-width:44px;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.pa{font-size:1.4rem;line-height:1}
+.pn[aria-current="true"]{background:var(--accent);color:var(--on);border-color:var(--accent)}
+.pa:disabled{opacity:.35;cursor:default}
+.pg-gap{color:var(--mute);padding:0 2px}
+.pinfo{display:flex;justify-content:center;align-items:center;gap:14px;color:var(--mute);font-size:.9rem;flex-wrap:wrap}
+.goto{display:flex;align-items:center;gap:6px}
+.goto input{width:78px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
+.photo{margin:0;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.06),0 10px 24px -14px rgba(0,0,0,.4);animation:fw .22s ease-out}
+.photo img{width:100%;max-height:68vh;object-fit:contain;background:#0e1514;display:block}
+.photo figcaption{padding:14px 18px;display:grid;gap:2px}
+.photo figcaption span{color:var(--mute);font-size:.9rem}
+.back{margin-bottom:14px}
+@keyframes pop{from{opacity:.4;transform:scale(.985)}to{opacity:1;transform:none}}
+@keyframes fw{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+@keyframes bw{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:none}}
+/* otras tarjetas */
+.fig{box-shadow:0 1px 2px rgba(0,0,0,.06);transition:transform .15s,box-shadow .15s}
+.fig:hover{transform:translateY(-2px);box-shadow:0 10px 22px -14px rgba(0,0,0,.5)}
+.pass span{border-radius:4px}
+@media (max-width:520px){.vsw button .lbl{display:none}.vsw button[aria-pressed="true"] .lbl{display:inline}.note.solo{padding:22px 20px 18px 26px}.note.open{padding:20px 18px 16px 24px}}
+@media (prefers-reduced-motion:reduce){.note,.photo{animation:none!important}.note.mini:hover,.fig:hover{transform:none}}
 </style>
 </head>
 <body>
@@ -144,7 +207,6 @@ dialog img{max-width:94vw;max-height:90vh;border-radius:10px;display:block}
   <div id="lv"><p class="empty">Cargando…</p></div>
 </section>
 </main>
-<dialog id="dlg"><img id="big" alt=""></dialog>
 
 <script>
 const $=s=>document.querySelector(s);
@@ -153,6 +215,12 @@ const BOOKS="Génesis,Éxodo,Levítico,Números,Deuteronomio,Josué,Jueces,Rut,1
 const COL={1:['Amarillo','#F2CF3C'],2:['Verde','#86C664'],3:['Azul','#6BAFE6'],4:['Rosa','#EE8DB0'],5:['Naranja','#F4A057'],6:['Morado','#B290DF']};
 const fmt=(d,o)=>d?new Date(d).toLocaleDateString('es-ES',o||{day:'numeric',month:'long',year:'numeric'}):'';
 let D={},tab='notas',filtro=null,busca='';
+const pref=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}};
+const setPref=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let nview=['compacta','completa','una'].includes(pref('nview'))?pref('nview'):'compacta';
+let iview=pref('iview')==='una'?'una':'grid';
+let nopen=null,nidx=0,iidx=0,dirc='';
+const reduce=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 const ref=o=>o.b?BOOKS[o.b-1]+' '+o.c+(o.verse?':'+o.verse:''):(o.lt||o.ks||'Publicación');
 function md(s){return String(s||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>/^#{1,4} /.test(l)?'<h4>'+esc(l.replace(/^#+ /,''))+'</h4>':'<p>'+esc(l)+'</p>').join('')}
@@ -179,7 +247,7 @@ async function load(file){
   btn.disabled=false;btn.textContent='Elegir archivo .jwlibrary';$('#file').value='';
 }
 function show(){
-  tab='notas';filtro=null;busca='';
+  tab='notas';filtro=null;busca='';nopen=null;nidx=0;iidx=0;
   const fechas=D.notes.map(n=>n.cr).filter(Boolean).sort();
   const um=D.meta||{};
   $('#meta').textContent=(um.device?'Copia de '+um.device+' · ':'')+'guardada el '+fmt(um.saved);
@@ -199,22 +267,114 @@ $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 
 function render(){({notas:vNotas,marcas:vMarcas,imgs:vImgs})[tab]()}
 
+/* ===== Notas: compacta · completa · una a una ===== */
+const VIEWS=[['compacta','Compacta','▦'],['completa','Completa','☰'],['una','Una a una','▭']];
+const nst=n=>{const c=COL[n.col];return c?`--mk:${c[1]}99;--ac:${c[1]}`:''};
+const plain=s=>String(s||'').split('\n').map(l=>l.trim().replace(/^#{1,4}\s+/,'')).filter(Boolean).join(' ');
+const fday=n=>fmt(n.cr,{day:'numeric',month:'short'});
+const head=(n,full)=>`<header><h3>${esc(ref(n))}</h3><time datetime="${esc(n.cr||'')}">${full?fmt(n.cr):fday(n)}</time></header>`;
+const quote=(n,cl)=>n.title?`<blockquote${cl?' class="cl2"':''}><span class="mk">«${esc(n.title)}…»</span></blockquote>`:'';
+const tagsOf=(n,max)=>{if(!n.tags.length)return '';const t=max?n.tags.slice(0,max):n.tags;
+  return `<footer>${t.map(x=>`<span class="tag">${esc(x.name)}</span>`).join('')}${max&&n.tags.length>max?`<span class="tag more">+${n.tags.length-max}</span>`:''}</footer>`};
+const noteFull=(n,full)=>`${head(n,full)}${quote(n)}<div class="body">${md(n.content)}</div>${tagsOf(n)}`;
+const cardMini=n=>{const t=plain(n.content);
+  return `<article class="note mini" data-id="${n.id}" tabindex="0" role="button" aria-expanded="false" style="${nst(n)}">${head(n)}${quote(n,true)}
+    <p class="pv${t?'':' none'}">${t?esc(t):'Sin texto en esta nota'}</p>${tagsOf(n,3)}<span class="cue">Ver nota completa ›</span></article>`};
+const cardOpen=n=>`<article class="note open" data-id="${n.id}" tabindex="-1" aria-expanded="true" style="${nst(n)}">${noteFull(n,true)}
+  <div class="nact"><button class="ghost" data-solo type="button">Verla una a una</button><button class="ghost" data-close type="button">Cerrar</button></div></article>`;
+const soloNote=n=>`<article class="note solo${dirc}" style="${nst(n)}">${noteFull(n,true)}</article>`;
+
+function notasFiltradas(){
+  const s=busca.toLowerCase();
+  return D.notes.filter(n=>(!filtro||n.tags.some(t=>t.tid==filtro))&&(!s||(n.title+' '+n.content+' '+ref(n)).toLowerCase().includes(s)));
+}
 function vNotas(){
   const chips=D.tags.map(t=>`<button class="chip" data-tag="${t.id}" aria-pressed="${filtro==t.id}">${esc(t.name)}<small>${t.n}</small></button>`).join('');
-  $('#view').innerHTML=`<div class="tools"><input type="search" id="s" placeholder="Buscar en tus notas" value="${esc(busca)}" aria-label="Buscar en tus notas">${chips}</div><div class="notes" id="nl"></div>`;
-  $('#s').addEventListener('input',e=>{busca=e.target.value;lista()});
-  $('#view').querySelectorAll('[data-tag]').forEach(b=>b.onclick=()=>{filtro=filtro==b.dataset.tag?null:b.dataset.tag;vNotas()});
+  $('#view').innerHTML=`<div class="tools"><input type="search" id="s" placeholder="Buscar en tus notas" value="${esc(busca)}" aria-label="Buscar en tus notas">
+    <div class="vsw" role="group" aria-label="Vista de las notas">${VIEWS.map(v=>`<button data-nv="${v[0]}" aria-pressed="${nview===v[0]}" type="button" title="${v[1]}"><span aria-hidden="true">${v[2]}</span><span class="lbl">${v[1]}</span></button>`).join('')}</div></div>
+    ${D.tags.length?`<div class="tools chipsrow">${chips}</div>`:''}<p class="count" id="cnt" aria-live="polite"></p><div id="nl"></div>`;
+  $('#s').addEventListener('input',e=>{busca=e.target.value;nidx=0;nopen=null;lista()});
+  $('#view').querySelectorAll('[data-tag]').forEach(b=>b.onclick=()=>{filtro=filtro==b.dataset.tag?null:b.dataset.tag;nidx=0;nopen=null;vNotas()});
+  $('#view').querySelectorAll('[data-nv]').forEach(b=>b.onclick=()=>{nview=b.dataset.nv;setPref('nview',nview);nopen=null;vNotas()});
+  const box=$('#nl');
+  box.addEventListener('click',e=>{
+    const card=e.target.closest('.note');if(!card)return;
+    if(e.target.closest('[data-close]')){openNote(card.dataset.id);return}
+    if(e.target.closest('[data-solo]')){
+      nidx=Math.max(0,notasFiltradas().findIndex(n=>String(n.id)===card.dataset.id));
+      nview='una';setPref('nview',nview);nopen=null;vNotas();window.scrollTo(0,0);return}
+    if(card.classList.contains('mini'))openNote(card.dataset.id);
+  });
+  box.addEventListener('keydown',e=>{
+    if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('mini')){e.preventDefault();openNote(e.target.dataset.id)}
+  });
   lista();
 }
-function lista(){
-  const s=busca.toLowerCase();
-  const r=D.notes.filter(n=>(!filtro||n.tags.some(t=>t.tid==filtro))&&(!s||(n.title+' '+n.content+' '+ref(n)).toLowerCase().includes(s)));
-  $('#nl').innerHTML=r.length?r.map(n=>`<article class="note" ${n.col?`style="--mk:${COL[n.col]?COL[n.col][1]+'99':''}"`:''}>
-    <header><h3>${esc(ref(n))}</h3><time>${fmt(n.cr,{day:'numeric',month:'short'})}</time></header>
-    ${n.title?`<blockquote><span class="mk">«${esc(n.title)}…»</span></blockquote>`:''}
-    <div class="body">${md(n.content)}</div>
-    ${n.tags.length?`<footer>${n.tags.map(t=>`<span class="tag">${esc(t.name)}</span>`).join('')}</footer>`:''}</article>`).join(''):'<p class="empty">No hay notas que coincidan con tu búsqueda.</p>';
+function openNote(id){
+  nopen=String(nopen)===String(id)?null:String(id);
+  lista();
+  const el=$('#nl [data-id="'+id+'"]');
+  if(el){el.scrollIntoView({block:'nearest',behavior:reduce()?'auto':'smooth'});el.focus({preventScroll:true})}
 }
+function lista(){
+  const r=notasFiltradas(),box=$('#nl');
+  $('#cnt').textContent=r.length?(r.length===D.notes.length?r.length+(r.length===1?' nota':' notas'):r.length+' de '+D.notes.length+' notas'):'';
+  if(!r.length){box.className='';box.innerHTML=`<p class="empty">${D.notes.length?'No hay notas que coincidan con tu búsqueda.':'Esta copia no tiene notas todavía.'}</p>`;return}
+  if(nview==='completa'){box.className='notes';box.innerHTML=r.map(n=>`<article class="note" style="${nst(n)}">${noteFull(n)}</article>`).join('')}
+  else if(nview==='compacta'){box.className='cards';box.innerHTML=r.map(n=>String(n.id)===nopen?cardOpen(n):cardMini(n)).join('')}
+  else{nidx=Math.max(0,Math.min(nidx,r.length-1));box.className='';
+    box.innerHTML=`<div class="solo-wrap" data-swipe>${soloNote(r[nidx])}</div>${pager(r.length,nidx,'n')}`;dirc=''}
+}
+
+/* ===== Selector de números (sirve para notas e imágenes) ===== */
+function pageNums(total,cur){
+  if(total<=11)return[...Array(total).keys()];
+  const set=new Set([0,total-1]);
+  for(let d=-2;d<=2;d++)if(cur+d>=0&&cur+d<total)set.add(cur+d);
+  const a=[...set].sort((x,y)=>x-y),out=[];
+  a.forEach((v,i)=>{if(i&&v-a[i-1]>1)out.push(null);out.push(v)});
+  return out;
+}
+function pager(total,cur,key){
+  const nums=pageNums(total,cur).map(x=>x===null?'<span class="pg-gap" aria-hidden="true">…</span>'
+    :`<button class="pn" data-pg="${x}" aria-current="${x===cur}" aria-label="Ir al ${x+1}" type="button">${x+1}</button>`).join('');
+  return `<nav class="pager" data-pager="${key}" aria-label="Navegación"><button class="pa" data-step="-1" aria-label="Anterior" type="button"${cur===0?' disabled':''}>‹</button>
+    <div class="pns">${nums}</div><button class="pa" data-step="1" aria-label="Siguiente" type="button"${cur===total-1?' disabled':''}>›</button></nav>
+    <div class="pinfo"><span>${cur+1} de ${total}</span>${total>11?`<label class="goto" style="margin:0">Ir al <input type="number" min="1" max="${total}" inputmode="numeric" data-goto aria-label="Número al que ir"> <button class="ghost" data-gobtn type="button">Ir</button></label>`:''}</div>`;
+}
+const singleKey=()=>sec!=='cuaderno'?null:tab==='notas'&&nview==='una'?'n':tab==='imgs'&&iview==='una'?'i':null;
+function go(i){
+  const k=singleKey();if(!k)return;
+  const total=k==='n'?notasFiltradas().length:D.items.length,cur=k==='n'?nidx:iidx;
+  const n=Math.max(0,Math.min(total-1,i));if(n===cur)return;
+  dirc=n>cur?'':' bw';
+  if(k==='n'){nidx=n;lista()}else{iidx=n;vImgs()}
+}
+const step=d=>{const k=singleKey();if(k)go((k==='n'?nidx:iidx)+d)};
+$('#view').addEventListener('click',e=>{
+  const st=e.target.closest('[data-step]'),pg=e.target.closest('[data-pg]'),gb=e.target.closest('[data-gobtn]');
+  if(!st&&!pg&&!gb)return;
+  if(st)step(+st.dataset.step);
+  else if(pg)go(+pg.dataset.pg);
+  else{const v=parseInt($('#view [data-goto]').value,10);if(v)go(v-1)}
+  const next=$('#view [data-step="'+(st?st.dataset.step:'x')+'"]:not(:disabled)')||$('#view .pn[aria-current="true"]');
+  if(next)next.focus({preventScroll:true});
+});
+$('#view').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target.matches&&e.target.matches('[data-goto]')){const v=parseInt(e.target.value,10);if(v)go(v-1)}
+});
+document.addEventListener('keydown',e=>{
+  if(e.target.matches&&e.target.matches('input,textarea,select'))return;
+  if(e.key==='Escape'&&sec==='cuaderno'&&tab==='notas'&&nview==='compacta'&&nopen!=null){openNote(nopen);return}
+  if(!singleKey())return;
+  if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1);else if(e.key==='Home')go(0);else if(e.key==='End')go(1e9);
+});
+let tx=null,ty=null;
+$('#view').addEventListener('touchstart',e=>{if(!e.target.closest('[data-swipe]')){tx=null;return}tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+$('#view').addEventListener('touchend',e=>{
+  if(tx==null)return;const t=e.changedTouches[0],dx=t.clientX-tx,dy=t.clientY-ty;tx=null;
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)step(dx<0?1:-1);
+},{passive:true});
 
 function vMarcas(){
   if(!D.marks.length){$('#view').innerHTML='<p class="empty">No hay subrayados en esta copia.</p>';return}
@@ -231,11 +391,20 @@ function vMarcas(){
 
 function vImgs(){
   if(!D.items.length){$('#view').innerHTML='<p class="empty">No hay imágenes en esta copia.</p>';return}
-  const g={};D.items.forEach(i=>(g[i.lista||'Sin lista']=g[i.lista||'Sin lista']||[]).push(i));
-  $('#view').innerHTML=Object.entries(g).map(([k,a])=>`<h2 style="margin:0 0 16px;font-size:1.5rem">${esc(k)}</h2><div class="grid" style="margin-bottom:36px">${a.map(i=>`<button class="fig" data-id="${i.id}"><img src="${i.thumb}" alt="${esc(i.label)}" loading="lazy"><span>${esc(i.label)}</span></button>`).join('')}</div>`).join('');
-  $('#view').querySelectorAll('.fig').forEach(b=>b.onclick=()=>{const i=D.items.find(x=>x.id==b.dataset.id);$('#big').src=i.big;$('#big').alt=i.label;$('#dlg').showModal()});
+  const sw=`<div class="tools"><div class="vsw" role="group" aria-label="Vista de las imágenes">${[['grid','Cuadrícula','▦'],['una','Una a una','▭']].map(v=>`<button data-iv="${v[0]}" aria-pressed="${iview===v[0]}" type="button" title="${v[1]}"><span aria-hidden="true">${v[2]}</span><span class="lbl">${v[1]}</span></button>`).join('')}</div></div>`;
+  if(iview==='una'){
+    iidx=Math.max(0,Math.min(iidx,D.items.length-1));
+    const i=D.items[iidx];
+    $('#view').innerHTML=`${sw}<div class="solo-wrap" data-swipe><figure class="photo${dirc}"><img src="${i.big}" alt="${esc(i.label)}"><figcaption><strong>${esc(i.label)}</strong><span>${esc(i.lista||'Sin lista')}</span></figcaption></figure></div>${pager(D.items.length,iidx,'i')}`;
+    dirc='';
+    [iidx-1,iidx+1].forEach(k=>{if(D.items[k])new Image().src=D.items[k].big}); // precarga las vecinas
+  }else{
+    const g={};D.items.forEach(i=>(g[i.lista||'Sin lista']=g[i.lista||'Sin lista']||[]).push(i));
+    $('#view').innerHTML=sw+Object.entries(g).map(([k,a])=>`<h2 style="margin:0 0 16px;font-size:1.5rem">${esc(k)}</h2><div class="grid" style="margin-bottom:36px">${a.map(i=>`<button class="fig" data-id="${i.id}"><img src="${i.thumb}" alt="${esc(i.label)}" loading="lazy"><span>${esc(i.label)}</span></button>`).join('')}</div>`).join('');
+    $('#view').querySelectorAll('.fig').forEach(b=>b.onclick=()=>{iidx=Math.max(0,D.items.findIndex(x=>x.id==b.dataset.id));iview='una';setPref('iview','una');vImgs();window.scrollTo(0,0)});
+  }
+  $('#view').querySelectorAll('[data-iv]').forEach(b=>b.onclick=()=>{iview=b.dataset.iv;setPref('iview',iview);vImgs()});
 }
-$('#dlg').addEventListener('click',()=>$('#dlg').close());
 
 $('#pick').onclick=()=>$('#file').click();
 $('#file').onchange=e=>e.target.files[0]&&load(e.target.files[0]);

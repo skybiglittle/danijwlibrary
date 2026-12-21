@@ -7,7 +7,11 @@
     .nota :is(input,select,textarea){width:100%;min-width:0;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
     .nota textarea{resize:vertical}
     .nota .btn{margin:0}
-    .nota a{color:var(--accent)}
+    .nota a:not(.btn,.ghost){color:var(--accent)}
+    .nota :is(a.btn,a.ghost){text-align:center;text-decoration:none}
+    .nota h3{margin:0}
+    .nota #cbot:not([hidden]){display:grid;gap:8px}
+    .nota #cbot[hidden]{display:none!important}
     .nota p{margin:0}
     .nota #nerr{color:#B3261E}
     .nota #nerr:empty,.nota #npend:empty{display:none}
@@ -45,6 +49,29 @@
     await boot();
     list();
   };
+  const heading = dlg.querySelector('h3'), save = dlg.querySelector('#nsave');
+  let editing = null; // id de la nota web que se está editando
+  const mode = (id) => {
+    editing = id;
+    heading.textContent = id ? 'Editar nota' : 'Nueva nota';
+    save.textContent = id ? 'Guardar cambios' : 'Guardar nota';
+    pend.hidden = !!id;
+    err.textContent = '';
+  };
+  const clear = () => { f.reset(); link.hidden = true; mode(null); };
+  window.editNote = (n) => {
+    clear();
+    mode(-n.id);
+    f.book.value = n.b || '';
+    f.chapter.value = n.c || '';
+    f.verse.value = n.verse || '';
+    f.title.value = n.title || '';
+    f.content.value = n.content || '';
+    f.tags.value = n.tags.map((t) => t.name).join(', ');
+    f.dispatchEvent(new Event('input'));
+    dlg.showModal();
+  };
+  dlg.addEventListener('close', () => { if (editing) clear(); });
   open.onclick = () => { list(); dlg.showModal(); };
   dlg.querySelector('#ncancel').onclick = () => dlg.close();
   f.addEventListener('input', () => {
@@ -59,11 +86,10 @@
     btn.disabled = true;
     err.textContent = '';
     try {
-      const r = await fetch('/api/notes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(f))) });
+      const r = await fetch(editing ? '/api/notes/' + editing : '/api/notes', { method: editing ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(f))) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || 'Error ' + r.status);
-      f.reset();
-      link.hidden = true;
+      clear();
       dlg.close();
       await boot();
     } catch (x) {

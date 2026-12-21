@@ -277,7 +277,7 @@ const head=(n,full)=>`<header><h3>${esc(ref(n))}</h3><time datetime="${esc(n.cr|
 const quote=(n,cl)=>n.title?`<blockquote${cl?' class="cl2"':''}><span class="mk">«${esc(n.title)}…»</span></blockquote>`:'';
 const tagsOf=(n,max)=>{if(!n.tags.length)return '';const t=max?n.tags.slice(0,max):n.tags;
   return `<footer>${t.map(x=>`<span class="tag">${esc(x.name)}</span>`).join('')}${max&&n.tags.length>max?`<span class="tag more">+${n.tags.length-max}</span>`:''}</footer>`};
-const noteFull=(n,full)=>`${head(n,full)}${quote(n)}<div class="body">${md(n.content)}</div>${tagsOf(n)}${n.id<0?`<div class="nact"><button class="ghost" data-del="${-n.id}" type="button">Eliminar nota</button></div>`:''}`;
+const noteFull=(n,full)=>`${head(n,full)}${quote(n)}<div class="body">${md(n.content)}</div>${tagsOf(n)}${n.id<0?`<div class="nact"><button class="ghost" data-edit="${n.id}" type="button">Editar</button><button class="ghost" data-del="${-n.id}" type="button">Eliminar</button></div>`:''}`;
 const cardMini=n=>{const t=plain(n.content);
   return `<article class="note mini" data-id="${n.id}" tabindex="0" role="button" aria-expanded="false" style="${nst(n)}">${head(n)}${quote(n,true)}
     <p class="pv${t?'':' none'}">${t?esc(t):'Sin texto en esta nota'}</p>${tagsOf(n,3)}<span class="cue">Ver nota completa ›</span></article>`};
@@ -376,7 +376,10 @@ $('#view').addEventListener('touchend',e=>{
   if(tx==null)return;const t=e.changedTouches[0],dx=t.clientX-tx,dy=t.clientY-ty;tx=null;
   if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)step(dx<0?1:-1);
 },{passive:true});
+
 $('#view').addEventListener('click',async e=>{
+  const ed=e.target.closest('[data-edit]');
+  if(ed){const n=D.notes.find(x=>String(x.id)===ed.dataset.edit);if(n)editNote(n);return}
   const b=e.target.closest('[data-del]');
   if(!b||!confirm('¿Eliminar esta nota?'))return;
   b.disabled=true;
@@ -386,6 +389,7 @@ $('#view').addEventListener('click',async e=>{
     await boot();
   }catch(x){b.disabled=false;alert('No se pudo eliminar la nota.')}
 });
+
 function vMarcas(){
   if(!D.marks.length){$('#view').innerHTML='<p class="empty">No hay subrayados en esta copia.</p>';return}
   const cnt={};D.marks.forEach(m=>cnt[m.col]=(cnt[m.col]||0)+1);

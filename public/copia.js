@@ -1,11 +1,11 @@
 (() => {
   const dlg = document.createElement('dialog');
-  dlg.style.cssText = 'width:min(94vw,480px);border:0;border-radius:12px;padding:18px';
-  dlg.innerHTML = `<h3 style="margin-top:0">Añadir mis notas a una copia</h3>
+  dlg.className = 'nota'; // los estilos están en addnote.js
+  dlg.innerHTML = `<h3>Añadir mis notas a una copia</h3>
     <p>Haz la copia en JW Library justo antes y súbela aquí.</p>
     <input type="file" accept=".jwlibrary">
     <p role="status"></p>
-    <div id="cbot" style="display:grid;gap:8px">
+    <div id="cbot">
       <a class="btn" href="/api/backup" download>Descargar con mis notas</a>
       <a class="ghost" href="/api/backup?original=1" download>Descargar sin notas (original)</a>
     </div>

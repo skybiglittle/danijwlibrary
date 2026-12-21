@@ -57,6 +57,21 @@ function rows(db, sql) {
   return r ? r.values.map(v => Object.fromEntries(r.columns.map((c, i) => [c, v[i]]))) : [];
 }
 
+// Inserta en lotes. Las filas que ya existen y son iguales no se escriben.
+async function upsert(client, table, cols, data) {
+  const set = cols.map(c => `${c}=excluded.${c}`).join(',');
+  const diff = `(${cols.map(c => 't.' + c)},null) is distinct from (${cols.map(c => 'excluded.' + c)},null)`;
+  const total = { added: 0, updated: 0 };
+  for (let i = 0; i < data.length; i += 1000) {
+    const r = await client.query(
+      `insert into ${table} as t (id,${cols}) select id,${cols} from jsonb_populate_recordset(null::${table}, $1::jsonb)
+       on conflict (id) do update set ${set} where ${diff} returning (xmax = 0) as added`,
+      [JSON.stringify(data.slice(i, i + 1000))]);
+    for (const row of r.rows) total[row.added ? 'added' : 'updated']++;
+  }
+  return total;
+}
+
 app.post('/api/import', upload.single('file'), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ error: 'No llegó ningún archivo.' });
@@ -76,39 +91,70 @@ app.post('/api/import', upload.single('file'), async (req, res) => {
     const guids = rows(lite, 'select Guid g from Note').map(x => x.g);
     lite.close();
 
+    const counts = { ok: true, notes: notes.length, marks: marks.length, images: items.length, newNotes: 0, updatedNotes: 0 };
     const client = await pool.connect();
     try {
       await client.query('begin');
+      // una importación a la vez
+      await client.query('select pg_advisory_xact_lock(727001)');
       await client.query(SCHEMA + webnotes.TABLE);
-      await client.query('truncate items, marks, note_tags, tags, notes, media, meta, backups restart identity cascade');
 
+      // si es exactamente el mismo archivo que ya está guardado, no hay nada que hacer
+      const md5 = crypto.createHash('md5').update(req.file.buffer).digest('hex');
+      if ((await client.query('select 1 from backups where id=1 and md5(data)=$1', [md5])).rowCount) {
+        await client.query('commit');
+        return res.json({ ...counts, unchanged: true });
+      }
+
+      // quita lo que ya no está en la copia (notas, etiquetas, subrayados, listas)
+      const prune = (table, list) => client.query(`delete from ${table} where not (id = any($1::int[]))`, [list.map(x => x.id)]);
+      await prune('notes', notes);
+      await prune('tags', tags);
+      await prune('marks', marks);
+
+      const n = await upsert(client, 'notes', ['title', 'content', 'created', 'verse', 'color', 'book', 'chapter', 'loc_title', 'key_symbol'],
+        notes.map(x => ({ id: x.id, title: x.title, content: x.content, created: x.cr, verse: x.verse, color: x.col, book: x.b, chapter: x.c, loc_title: x.lt, key_symbol: x.ks })));
+      counts.newNotes = n.added;
+      counts.updatedNotes = n.updated;
+      await upsert(client, 'tags', ['name'], tags);
+      await upsert(client, 'marks', ['color', 'book', 'chapter', 'loc_title', 'key_symbol', 'v1', 'v2'],
+        marks.map(x => ({ id: x.id, color: x.col, book: x.b, chapter: x.c, loc_title: x.lt, key_symbol: x.ks, v1: x.v1, v2: x.v2 })));
+
+      // etiquetas de cada nota: solo se tocan las que cambian
+      const links = JSON.stringify(nt);
+      await client.query('delete from note_tags where (note_id, tag_id) not in (select nid, tid from jsonb_to_recordset($1::jsonb) as x(nid int, tid int) where nid is not null and tid is not null)', [links]);
+      await client.query('insert into note_tags select x.nid, x.tid from jsonb_to_recordset($1::jsonb) as x(nid int, tid int) join notes n on n.id = x.nid join tags t on t.id = x.tid on conflict do nothing', [links]);
+
+      // imágenes: las que ya están guardadas (mismo nombre y contenido) no se vuelven a subir
+      const saved = new Map((await client.query('select id, name, md5(data) h from media')).rows.map(r => [r.name + ':' + r.h, r.id]));
       const cache = new Map();
       const saveMedia = async (p, mime) => {
         if (!p) return null;
         if (cache.has(p)) return cache.get(p);
         const e = zip.getEntry(p);
         if (!e) return null;
-        const r = await client.query('insert into media(mime,name,data) values($1,$2,$3) returning id', [mime || 'image/jpeg', p, e.getData()]);
-        cache.set(p, r.rows[0].id);
-        return r.rows[0].id;
+        const data = e.getData();
+        let id = saved.get(p + ':' + crypto.createHash('md5').update(data).digest('hex'));
+        if (!id) id = (await client.query('insert into media(mime,name,data) values($1,$2,$3) returning id', [mime || 'image/jpeg', p, data])).rows[0].id;
+        cache.set(p, id);
+        return id;
       };
 
-      for (const n of notes)
-        await client.query('insert into notes values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [n.id, n.title, n.content, n.cr, n.verse, n.col, n.b, n.c, n.lt, n.ks]);
-      for (const t of tags) await client.query('insert into tags values($1,$2)', [t.id, t.name]);
-      for (const x of nt) await client.query('insert into note_tags values($1,$2) on conflict do nothing', [x.nid, x.tid]).catch(() => {});
-      for (const m of marks)
-        await client.query('insert into marks values($1,$2,$3,$4,$5,$6,$7,$8)', [m.id, m.col, m.b, m.c, m.lt, m.ks, m.v1, m.v2]);
+      const list = [];
       for (const it of items) {
         const big = await saveMedia(it.fp, it.mt);
         if (!big) continue;
         const thumb = (await saveMedia(it.th, 'image/jpeg')) || big;
-        await client.query('insert into items values($1,$2,$3,$4,$5,$6)', [it.id, it.label, it.lista, it.pos, thumb, big]);
+        list.push({ id: it.id, label: it.label, list_name: it.lista, pos: it.pos, thumb_media: thumb, big_media: big });
       }
+      await prune('items', list);
+      await upsert(client, 'items', ['label', 'list_name', 'pos', 'thumb_media', 'big_media'], list);
+      await client.query('delete from media m where not exists (select 1 from items i where i.thumb_media = m.id or i.big_media = m.id)');
+
       const fileName = Buffer.from(req.file.originalname || 'copia.jwlibrary', 'latin1').toString('utf8');
-      await client.query('insert into backups(id,name,size,data) values(1,$1,$2,$3)', [fileName, req.file.size, req.file.buffer]);
+      await client.query('insert into backups(id,name,size,data) values(1,$1,$2,$3) on conflict (id) do update set name=excluded.name, size=excluded.size, data=excluded.data, uploaded=now()', [fileName, req.file.size, req.file.buffer]);
       const um = man.userDataBackup || {};
-      await client.query('insert into meta values($1,$2)', ['backup', JSON.stringify({ device: um.deviceName || null, saved: um.lastModifiedDate || man.creationDate || null, importedAt: new Date().toISOString(), fileName, fileSize: req.file.size, hasBackup: true })]);
+      await client.query('insert into meta values($1,$2) on conflict (key) do update set value=excluded.value', ['backup', JSON.stringify({ device: um.deviceName || null, saved: um.lastModifiedDate || man.creationDate || null, importedAt: new Date().toISOString(), fileName, fileSize: req.file.size, hasBackup: true })]);
       // las notas web que ya vienen en la copia dejan de estar pendientes
       await client.query('delete from web_notes where guid = any($1::text[])', [guids]);
       await client.query('commit');
@@ -118,7 +164,7 @@ app.post('/api/import', upload.single('file'), async (req, res) => {
     } finally {
       client.release();
     }
-    res.json({ ok: true, notes: notes.length, marks: marks.length, images: items.length });
+    res.json(counts);
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: 'No se pudo importar: ' + e.message });

@@ -5,6 +5,7 @@
     <p>Haz la copia en JW Library justo antes y súbela aquí.</p>
     <input type="file" accept=".jwlibrary">
     <p role="status"></p>
+    <div id="cbar"></div>
     <div id="cbot">
       <a class="btn" href="/api/backup" download>Descargar con mis notas</a>
       <a class="ghost" href="/api/backup?original=1" download>Descargar sin notas (original)</a>
@@ -22,13 +23,9 @@
     if (!input.files[0]) return;
     bot.hidden = true; // no descargar la copia anterior mientras sube la nueva
     input.disabled = true;
-    msg.textContent = 'Subiendo…';
+    msg.textContent = '';
     try {
-      const fd = new FormData();
-      fd.append('file', input.files[0]);
-      const r = await fetch('/api/import', { method: 'POST', body: fd });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error || 'Error ' + r.status);
+      await importarCopia(input.files[0], dlg.querySelector('#cbar'));
       await boot();
       info();
     } catch (e) {

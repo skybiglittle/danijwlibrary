@@ -239,10 +239,8 @@ async function load(file){
   $('#err').textContent='';
   const btn=$('#pick');btn.disabled=true;btn.textContent='Importando…';
   try{
-    const fd=new FormData();fd.append('file',file);
-    const r=await fetch('/api/import',{method:'POST',body:fd});
-    const j=await r.json().catch(()=>({}));
-    if(!r.ok)throw new Error(j.error||('error '+r.status));
+    // si ya hay notas, #intro está oculto: la barra va arriba del panel
+    await importarCopia(file,$('#app').style.display==='block'?$('#app .hero'):$('#intro'));
     await boot();
   }catch(e){$('#err').textContent=e.message}
   btn.disabled=false;btn.textContent='Elegir archivo .jwlibrary';$('#file').value='';
@@ -546,6 +544,7 @@ $('#lect').addEventListener('click',e=>{
 applySec();if(sec==='lectura')lectInit();
 boot();
 </script>
+<script src="progreso.js"></script>
 <script src="addnote.js"></script>
 <script src="copia.js"></script>
 </body>

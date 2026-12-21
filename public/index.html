@@ -215,7 +215,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 const BOOKS="Génesis,Éxodo,Levítico,Números,Deuteronomio,Josué,Jueces,Rut,1 Samuel,2 Samuel,1 Reyes,2 Reyes,1 Crónicas,2 Crónicas,Esdras,Nehemías,Ester,Job,Salmo,Proverbios,Eclesiastés,Cantar de los Cantares,Isaías,Jeremías,Lamentaciones,Ezequiel,Daniel,Oseas,Joel,Amós,Abdías,Jonás,Miqueas,Nahúm,Habacuc,Sofonías,Hageo,Zacarías,Malaquías,Mateo,Marcos,Lucas,Juan,Hechos,Romanos,1 Corintios,2 Corintios,Gálatas,Efesios,Filipenses,Colosenses,1 Tesalonicenses,2 Tesalonicenses,1 Timoteo,2 Timoteo,Tito,Filemón,Hebreos,Santiago,1 Pedro,2 Pedro,1 Juan,2 Juan,3 Juan,Judas,Apocalipsis".split(',');
 const COL={1:['Amarillo','#F2CF3C'],2:['Verde','#86C664'],3:['Azul','#6BAFE6'],4:['Rosa','#EE8DB0'],5:['Naranja','#F4A057'],6:['Morado','#B290DF']};
 const fmt=(d,o)=>d?new Date(d).toLocaleDateString('es-ES',o||{day:'numeric',month:'long',year:'numeric'}):'';
-let D={},tab='notas',filtro=null,busca='';
+let D={},tab='notas',filtro=null,busca='',sinTexto=false;
 const pref=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}};
 const setPref=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 let nview=['compacta','completa','una'].includes(pref('nview'))?pref('nview'):'compacta';
@@ -248,7 +248,7 @@ async function load(file){
   btn.disabled=false;btn.textContent='Elegir archivo .jwlibrary';$('#file').value='';
 }
 function show(){
-  tab='notas';filtro=null;busca='';nopen=null;nidx=0;iidx=0;
+  tab='notas';filtro=null;busca='';sinTexto=false;nopen=null;nidx=0;iidx=0;
   const fechas=D.notes.map(n=>n.cr).filter(Boolean).sort();
   const um=D.meta||{};
  $('#meta').textContent=(um.device?'Copia de '+um.device+' · ':'')+'guardada el '+fmt(um.saved)+(um.importedAt?' · importada el '+fmt(um.importedAt,{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}):'');
@@ -288,13 +288,14 @@ const soloNote=n=>`<article class="note solo${dirc}" style="${nst(n)}">${noteFul
 
 function notasFiltradas(){
   const s=busca.toLowerCase();
-  return D.notes.filter(n=>(!filtro||n.tags.some(t=>t.tid==filtro))&&(!s||(n.title+' '+n.content+' '+ref(n)).toLowerCase().includes(s)));
+  return D.notes.filter(n=>(!sinTexto||!plain(n.content))&&(!filtro||n.tags.some(t=>t.tid==filtro))&&(!s||(n.title+' '+n.content+' '+ref(n)).toLowerCase().includes(s)));
 }
 function vNotas(){
   const chips=D.tags.map(t=>`<button class="chip" data-tag="${t.id}" aria-pressed="${filtro==t.id}">${esc(t.name)}<small>${t.n}</small></button>`).join('');
   $('#view').innerHTML=`<div class="tools"><input type="search" id="s" placeholder="Buscar en tus notas" value="${esc(busca)}" aria-label="Buscar en tus notas">
     <div class="vsw" role="group" aria-label="Vista de las notas">${VIEWS.map(v=>`<button data-nv="${v[0]}" aria-pressed="${nview===v[0]}" type="button" title="${v[1]}"><span aria-hidden="true">${v[2]}</span><span class="lbl">${v[1]}</span></button>`).join('')}</div></div>
-    ${D.tags.length?`<div class="tools chipsrow">${chips}</div>`:''}<p class="count" id="cnt" aria-live="polite"></p><div id="nl"></div>`;
+    <div class="tools chipsrow"><button class="chip" data-vacias type="button" aria-pressed="${sinTexto}">Sin texto<small>${D.notes.filter(n=>!plain(n.content)).length}</small></button>${chips}</div><p class="count" id="cnt" aria-live="polite"></p><div id="nl"></div>`;
+    $('#view [data-vacias]').onclick=()=>{sinTexto=!sinTexto;nidx=0;nopen=null;vNotas()};
   $('#s').addEventListener('input',e=>{busca=e.target.value;nidx=0;nopen=null;lista()});
   $('#view').querySelectorAll('[data-tag]').forEach(b=>b.onclick=()=>{filtro=filtro==b.dataset.tag?null:b.dataset.tag;nidx=0;nopen=null;vNotas()});
   $('#view').querySelectorAll('[data-nv]').forEach(b=>b.onclick=()=>{nview=b.dataset.nv;setPref('nview',nview);nopen=null;vNotas()});

@@ -424,7 +424,7 @@ function vImgs(){
 
 $('#pick').onclick=()=>$('#file').click();
 $('#file').onchange=e=>e.target.files[0]&&load(e.target.files[0]);
-$('#again').onclick=()=>{if(confirm('Al importar otra copia se sustituirán los datos guardados. ¿Continuar?'))$('#file').click()};
+$('#again').onclick=()=>{if(confirm('Se importará solo lo nuevo o modificado; lo que ya no esté en la copia se quitará. ¿Continuar?'))$('#file').click()};
 const dz=$('#drop');
 ['dragenter','dragover'].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.add('over')}));
 ['dragleave','drop'].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.remove('over')}));

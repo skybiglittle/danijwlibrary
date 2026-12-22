@@ -272,7 +272,7 @@ function show(){
  $('#meta').textContent=(um.device?'Copia de '+um.device+' · ':'')+'guardada el '+fmt(um.saved)+(um.importedAt?' · importada el '+fmt(um.importedAt,{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}):'');
   
   const dl=$('#dl');dl.hidden=!um.hasBackup;if(um.fileName)dl.title=um.fileName+' · '+(um.fileSize/1048576).toFixed(1)+' MB';
-  $('#lead').textContent=D.notes.length?`Comenzaste el '+fmt(fechas[0],{day:'numeric',month:'long'})+' y la última actualización fue el '+fmt(fechas[fechas.length-1]):''}.`:'Esta copia no tiene notas todavía, pero puedes ver tus subrayados e imágenes.';
+  $('#lead').textContent=D.notes.length?`Has escrito ${D.notes.length} notas${fechas.length?' entre el '+fmt(fechas[0],{day:'numeric',month:'long'})+' y el '+fmt(fechas[fechas.length-1]):''}, y marcado ${D.marks.length} pasajes con colores.`:'Esta copia no tiene notas todavía, pero puedes ver tus subrayados e imágenes.';
   const st=[[D.notes.length,'notas'],[D.marks.length,'subrayados'],[D.tags.length,'etiquetas'],[D.items.length,'imágenes']];
   $('#stats').innerHTML=st.map(s=>`<div><b>${s[0]}</b><span>${s[1]}</span></div>`).join('');
   $('#intro').style.display='none';$('#app').style.display='block';window.scrollTo(0,0);

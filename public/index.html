@@ -85,7 +85,10 @@ dialog img{max-width:94vw;max-height:90vh;border-radius:10px;display:block}
 .sw{display:flex;gap:6px;padding:14px 0 0;flex-wrap:wrap}
 .sw button{background:none;border:1px solid var(--line);border-radius:999px;padding:8px 18px;font-weight:500;color:var(--mute)}
 .sw button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--on)}
-#lect{display:none;padding-bottom:80px}
+#lect,#busc{display:none;padding-bottom:80px}
+#btexto{width:100%;box-sizing:border-box;margin:18px 0 10px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;resize:vertical}
+#blista{display:flex;flex-wrap:wrap;gap:10px}
+#blista a{text-decoration:none}
 .pb{height:10px;border-radius:999px;background:var(--soft);overflow:hidden;margin:6px 0 10px}
 .pb i,.mb i{display:block;height:100%;background:var(--accent)}
 .nx{display:flex;flex-wrap:wrap;gap:14px 24px;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:6px 18px 6px 6px;padding:18px 22px;margin:18px 0 8px}
@@ -131,6 +134,10 @@ dialog img{max-width:94vw;max-height:90vh;border-radius:10px;display:block}
 .vsw button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-size:.9rem;font-weight:500;color:var(--mute);display:inline-flex;gap:6px;align-items:center}
 .vsw button[aria-pressed="true"]{background:var(--accent);color:var(--on);border-color:var(--accent)}
 .chipsrow{margin-top:-6px}
+.opts{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:-6px 0 18px;font-size:.9rem;color:var(--mute)}
+.opts label{display:inline-flex;gap:6px;align-items:center}
+.opts select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+#tagpanel[hidden]{display:none}
 /* vista compacta */
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;align-items:start}
 .note.mini{margin:0;cursor:pointer;display:flex;flex-direction:column;gap:8px;padding:16px 18px 14px 22px;min-height:150px}
@@ -181,12 +188,12 @@ dialog img{max-width:94vw;max-height:90vh;border-radius:10px;display:block}
 </head>
 <body>
 <main class="wrap">
-<div class="sw" role="tablist" aria-label="Sección"><button role="tab" data-s="cuaderno" aria-selected="true">Cuaderno</button><button role="tab" data-s="lectura" aria-selected="false">Lectura de la Biblia</button></div>
+<div class="sw" role="tablist" aria-label="Sección"><button role="tab" data-s="cuaderno" aria-selected="true">Cuaderno</button><button role="tab" data-s="lectura" aria-selected="false">Lectura de la Biblia</button><button role="tab" data-s="textos" aria-selected="false">Buscador de textos</button></div>
 <section id="intro">
   <h1>Tu cuaderno de JW Library</h1>
-  <p>Importa tu  de seguridad una vez y tus notas, subrayados e imágenes quedarán guardados aquí.</p>
+  <p>Importa tu copia de seguridad una vez y tus notas, subrayados e imágenes quedarán guardados aquí.</p>
   <div id="drop">
-    <strong>Suelta aquí tu  de seguridad</strong>
+    <strong>Suelta aquí tu copia de seguridad</strong>
     <span>o elige el archivo desde tu dispositivo</span><br>
     <button class="btn" id="pick">Elegir archivo .jwlibrary</button>
     <input id="file" type="file" accept=".jwlibrary,.zip" hidden>
@@ -196,16 +203,23 @@ dialog img{max-width:94vw;max-height:90vh;border-radius:10px;display:block}
 </section>
 
 <section id="app">
-  <div class="top"><span id="meta"></span><span class="acts"><a class="ghost" id="dl" href="/api/backup" download hidden>Descargar </a><button class="ghost" id="again">Importar otra </button></span></div>
+  <div class="top"><span id="meta"></span><span class="acts"><a class="ghost" id="dl" href="/api/backup" download hidden>Descargar copia</a><button class="ghost" id="again">Importar otra copia</button></span></div>
   <div class="hero"><h1>Tu biblioteca</h1><p id="lead"></p><div class="stats" id="stats"></div></div>
   <nav role="tablist" id="tabs"></nav>
   <div id="view"></div>
 </section>
 
 <section id="lect">
-  <div class="hero"><h1>Lectura de la Biblia</h1><p>Marca cada capítulo que leas. Se guarda en tu base de datos, aparte del cuaderno, y no depende de ninguna  importada.</p></div>
+  <div class="hero"><h1>Lectura de la Biblia</h1><p>Marca cada capítulo que leas. Se guarda en tu base de datos, aparte del cuaderno, y no depende de ninguna copia importada.</p></div>
   <p id="lerr" role="alert"></p>
   <div id="lv"><p class="empty">Cargando…</p></div>
+</section>
+<section id="busc">
+  <div class="hero"><h1>Buscador de textos</h1><p>Pega un texto y tendrás un enlace a cada cita bíblica en la Biblioteca en línea.</p></div>
+  <textarea id="btexto" rows="10" placeholder="Pega aquí tu texto" aria-label="Texto con citas bíblicas"></textarea>
+  <button class="ghost" id="blimpiar" type="button">Borrar</button>
+  <p id="bcuenta" aria-live="polite"></p>
+  <div id="blista"></div>
 </section>
 </main>
 
@@ -221,6 +235,12 @@ const setPref=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 let nview=['compacta','completa','una'].includes(pref('nview'))?pref('nview'):'compacta';
 let iview=pref('iview')==='una'?'una':'grid';
 let nopen=null,nidx=0,iidx=0,dirc='';
+let tagSort=pref('tagsort')==='num'?'num':'nombre';
+let tagsOpen=pref('tagsdef')==='abiertas';
+let buscaTags=pref('buscatags')!=='no';
+// ignora mayúsculas, tildes y diéresis (la ñ se respeta)
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300\u0301\u0308]/g,'').normalize('NFC').toLowerCase();
+const porNombre=(a,b)=>a.name.localeCompare(b.name,'es',{sensitivity:'base',numeric:true});
 const reduce=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 const ref=o=>o.b?BOOKS[o.b-1]+' '+o.c+(o.verse?':'+o.verse:''):(o.lt||o.ks||'Publicación');
@@ -285,15 +305,26 @@ const cardOpen=n=>`<article class="note open" data-id="${n.id}" tabindex="-1" ar
 const soloNote=n=>`<article class="note solo${dirc}" style="${nst(n)}">${noteFull(n,true)}</article>`;
 
 function notasFiltradas(){
-  const s=busca.toLowerCase();
-  return D.notes.filter(n=>(!sinTexto||!plain(n.content))&&(!filtro||n.tags.some(t=>t.tid==filtro))&&(!s||(n.title+' '+n.content+' '+ref(n)).toLowerCase().includes(s)));
+  const s=norm(busca);
+  return D.notes.filter(n=>(!sinTexto||!plain(n.content))&&(!filtro||n.tags.some(t=>t.tid==filtro))&&(!s||norm(n.title+' '+n.content+' '+ref(n)+(buscaTags?' '+n.tags.map(t=>t.name).join(' | '):'')).includes(s)));
 }
 function vNotas(){
-  const chips=D.tags.map(t=>`<button class="chip" data-tag="${t.id}" aria-pressed="${filtro==t.id}">${esc(t.name)}<small>${t.n}</small></button>`).join('');
+  const activa=D.tags.find(t=>t.id==filtro);
+  const puestos=[activa&&activa.name,sinTexto&&'Sin texto'].filter(Boolean).join(', ');
+  const chips=[...D.tags].sort(tagSort==='num'?(a,b)=>b.n-a.n||porNombre(a,b):porNombre).map(t=>`<button class="chip" data-tag="${t.id}" aria-pressed="${filtro==t.id}">${esc(t.name)}<small>${t.n}</small></button>`).join('');
   $('#view').innerHTML=`<div class="tools"><input type="search" id="s" placeholder="Buscar en tus notas" value="${esc(busca)}" aria-label="Buscar en tus notas">
     <div class="vsw" role="group" aria-label="Vista de las notas">${VIEWS.map(v=>`<button data-nv="${v[0]}" aria-pressed="${nview===v[0]}" type="button" title="${v[1]}"><span aria-hidden="true">${v[2]}</span><span class="lbl">${v[1]}</span></button>`).join('')}</div></div>
-    <div class="tools chipsrow"><button class="chip" data-vacias type="button" aria-pressed="${sinTexto}">Sin texto<small>${D.notes.filter(n=>!plain(n.content)).length}</small></button>${chips}</div><p class="count" id="cnt" aria-live="polite"></p><div id="nl"></div>`;
+    <div class="tools chipsrow"><button class="chip" data-toggle type="button" aria-expanded="${tagsOpen}" aria-controls="tagpanel">Etiquetas${puestos?': '+esc(puestos):''} <span aria-hidden="true">${tagsOpen?'▴':'▾'}</span></button>${puestos?'<button class="chip" data-clear type="button">Quitar filtro ✕</button>':''}
+      <span class="opts" style="margin:0"><label><input type="checkbox" id="btags"${buscaTags?' checked':''}>Buscar también en etiquetas</label></span></div>
+    <div id="tagpanel"${tagsOpen?'':' hidden'}><div class="opts"><label>Ordenar por <select id="tsort"><option value="nombre"${tagSort==='nombre'?' selected':''}>Nombre</option><option value="num"${tagSort==='num'?' selected':''}>Número de notas</option></select></label><label><input type="checkbox" id="tdef"${pref('tagsdef')==='abiertas'?' checked':''}>Desplegadas por defecto</label></div>
+    <div class="tools"><button class="chip" data-vacias type="button" aria-pressed="${sinTexto}">Sin texto<small>${D.notes.filter(n=>!plain(n.content)).length}</small></button>${chips}</div></div><p class="count" id="cnt" aria-live="polite"></p><div id="nl"></div>`;
     $('#view [data-vacias]').onclick=()=>{sinTexto=!sinTexto;nidx=0;nopen=null;vNotas()};
+  $('#view [data-toggle]').onclick=()=>{tagsOpen=!tagsOpen;vNotas();$('#view [data-toggle]').focus()};
+  const quitar=$('#view [data-clear]');
+  if(quitar)quitar.onclick=()=>{filtro=null;sinTexto=false;nidx=0;nopen=null;vNotas()};
+  $('#tsort').onchange=e=>{tagSort=e.target.value;setPref('tagsort',tagSort);vNotas();$('#tsort').focus()};
+  $('#tdef').onchange=e=>setPref('tagsdef',e.target.checked?'abiertas':'recogidas');
+  $('#btags').onchange=e=>{buscaTags=e.target.checked;setPref('buscatags',buscaTags?'si':'no');nidx=0;nopen=null;lista()};
   $('#s').addEventListener('input',e=>{busca=e.target.value;nidx=0;nopen=null;lista()});
   $('#view').querySelectorAll('[data-tag]').forEach(b=>b.onclick=()=>{filtro=filtro==b.dataset.tag?null:b.dataset.tag;nidx=0;nopen=null;vNotas()});
   $('#view').querySelectorAll('[data-nv]').forEach(b=>b.onclick=()=>{nview=b.dataset.nv;setPref('nview',nview);nopen=null;vNotas()});
@@ -428,11 +459,12 @@ const dz=$('#drop');
 ['dragleave','drop'].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.remove('over')}));
 dz.addEventListener('drop',e=>e.dataTransfer.files[0]&&load(e.dataTransfer.files[0]));
 /* ===== Lectura de la Biblia (independiente del cuaderno) ===== */
-let sec=(()=>{try{return localStorage.sec==='lectura'?'lectura':'cuaderno'}catch(e){return'cuaderno'}})();
+let sec=(()=>{try{return ['lectura','textos'].includes(localStorage.sec)?localStorage.sec:'cuaderno'}catch(e){return'cuaderno'}})();
 function applySec(){
   const L=sec==='lectura';
   $('#lect').style.display=L?'block':'none';
-  if(L){$('#intro').style.display='none';$('#app').style.display='none'}
+  $('#busc').style.display=sec==='textos'?'block':'none';
+  if(sec!=='cuaderno'){$('#intro').style.display='none';$('#app').style.display='none'}
   else if(D.empty||!D.notes){$('#intro').style.display='grid';$('#app').style.display='none'}
   else{$('#intro').style.display='none';$('#app').style.display='block'}
   document.querySelectorAll('.sw button').forEach(b=>b.setAttribute('aria-selected',b.dataset.s===sec));
@@ -544,6 +576,7 @@ $('#lect').addEventListener('click',e=>{
 applySec();if(sec==='lectura')lectInit();
 boot();
 </script>
+<script src="buscador.js"></script>
 <script src="progreso.js"></script>
 <script src="addnote.js"></script>
 <script src="copia.js"></script>

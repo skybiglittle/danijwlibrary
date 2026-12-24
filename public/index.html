@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>Mi copia de JW Library</title>
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Mi cuaderno">
+<meta name="theme-color" content="#1F5E57">
 <meta name="claude:search" content="Visor para abrir una copia de seguridad .jwlibrary de JW Library en el navegador. Muestra las notas con sus etiquetas, los subrayados por color y las imágenes de las listas de reproducción como un cuaderno de estudio. Funciona sin subir nada: el archivo se lee en el propio dispositivo.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -183,6 +187,32 @@ dialog img{max-width:94vw;max-height:90vh;border-radius:10px;display:block}
 .pass span{border-radius:4px}
 @media (max-width:520px){.vsw button .lbl{display:none}.vsw button[aria-pressed="true"] .lbl{display:inline}.note.solo{padding:22px 20px 18px 26px}.note.open{padding:20px 18px 16px 24px}}
 @media (prefers-reduced-motion:reduce){.note,.photo{animation:none!important}.note.mini:hover,.fig:hover{transform:none}}
+.foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.share{display:flex;gap:2px;margin-left:auto}
+.ico{display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:999px;background:none;color:var(--mute)}
+.ico:hover{background:var(--soft);color:var(--ink)}
+.ico.wa{color:#1F8F4E}
+.sinshare .share{display:none}
+.leer{display:inline-flex;gap:6px;margin-left:14px;vertical-align:middle}
+.note .body,.note.solo .body{font-size:calc(1.02rem * var(--fs,1))}
+.note .pv{font-size:calc(.95rem * var(--fs,1))}
+.note blockquote,.note.mini blockquote{font-size:calc(.95rem * var(--fs,1))}
+.rel{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+.rel h4{margin:0 0 4px;font-size:1rem}
+.rel h5{margin:10px 0 4px;font-size:.85rem;color:var(--mute)}
+.rel summary{cursor:pointer;padding:6px 0}
+.rel p{white-space:pre-wrap;margin:4px 0 10px;font-size:calc(.95rem * var(--fs,1))}
+.relm{display:flex;flex-wrap:wrap;gap:6px}
+.relm a{color:inherit;text-decoration:none}
+#salir{display:none}
+.lectura body{overflow:hidden}
+.lectura #nl{position:fixed;inset:0;z-index:1000;overflow:auto;background:var(--bg);padding:calc(64px + env(safe-area-inset-top,0px)) 16px 32px}
+.lectura #salir{display:block;position:fixed;z-index:1001;top:calc(12px + env(safe-area-inset-top,0px));right:16px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px}
+.sinshare .foot:not(:has(.ghost)){display:none}
+a.jw{color:inherit;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:1px;text-underline-offset:4px}
+a.jw:hover{color:var(--accent)}
+mark.hit{background:#FFDD55;color:#1B2B2A;border-radius:3px}
+#orden{font:inherit;font-size:.9rem;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 12px}
 .note time.web{border:1px dashed var(--accent);color:var(--accent)}
 </style>
 </head>
@@ -223,6 +253,7 @@ dialog img{max-width:94vw;max-height:90vh;border-radius:10px;display:block}
 </section>
 </main>
 
+<script src="notas-extra.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -292,36 +323,38 @@ const VIEWS=[['compacta','Compacta','▦'],['completa','Completa','☰'],['una',
 const nst=n=>{const c=COL[n.col];return c?`--mk:${c[1]}99;--ac:${c[1]}`:''};
 const plain=s=>String(s||'').split('\n').map(l=>l.trim().replace(/^#{1,4}\s+/,'')).filter(Boolean).join(' ');
 const fday=n=>fmt(n.cr,{day:'numeric',month:'short'});
-const head=(n,full)=>`<header><h3>${esc(ref(n))}</h3><time datetime="${esc(n.cr||'')}"${n.id<0?' class="web" title="Creada en la web, pendiente de pasar a tu copia"':''}>${full?fmt(n.cr):fday(n)}</time></header>`;
+const head=(n,full,link)=>`<header><h3>${link?refLink(n):esc(ref(n))}</h3><time datetime="${esc(n.cr||'')}"${n.id<0?' class="web" title="Creada en la web, pendiente de pasar a tu copia"':''}>${full?fmt(n.cr):fday(n)}</time></header>`;
 const quote=(n,cl)=>n.title?`<blockquote${cl?' class="cl2"':''}><span class="mk">«${esc(n.title)}…»</span></blockquote>`:'';
 const tagsOf=(n,max)=>{if(!n.tags.length)return '';const t=max?n.tags.slice(0,max):n.tags;
   return `<footer>${t.map(x=>`<span class="tag">${esc(x.name)}</span>`).join('')}${max&&n.tags.length>max?`<span class="tag more">+${n.tags.length-max}</span>`:''}</footer>`};
-const noteFull=(n,full)=>`${head(n,full)}${quote(n)}<div class="body">${md(n.content)}</div>${tagsOf(n)}${n.id<0?`<div class="nact"><button class="ghost" data-edit="${n.id}" type="button">Editar</button><button class="ghost" data-del="${-n.id}" type="button">Eliminar</button></div>`:''}`;
+const noteFull=(n,full)=>`${head(n,full,true)}${quote(n)}<div class="body">${md(n.content)}</div>${tagsOf(n)}<div class="foot">${n.id<0?`<button class="ghost" data-edit="${n.id}" type="button">Editar</button><button class="ghost" data-del="${-n.id}" type="button">Eliminar</button>`:''}${acciones(n)}</div>`;
 const cardMini=n=>{const t=plain(n.content);
   return `<article class="note mini" data-id="${n.id}" tabindex="0" role="button" aria-expanded="false" style="${nst(n)}">${head(n)}${quote(n,true)}
-    <p class="pv${t?'':' none'}">${t?esc(t):'Sin texto en esta nota'}</p>${tagsOf(n,3)}<span class="cue">Ver nota completa ›</span></article>`};
+    <p class="pv${t?'':' none'}">${t?esc(recorte(t)):'Sin texto en esta nota'}</p>${tagsOf(n,3)}<span class="cue">Ver nota completa ›</span></article>`};
 const cardOpen=n=>`<article class="note open" data-id="${n.id}" tabindex="-1" aria-expanded="true" style="${nst(n)}">${noteFull(n,true)}
   <div class="nact"><button class="ghost" data-solo type="button">Verla una a una</button><button class="ghost" data-close type="button">Cerrar</button></div></article>`;
 const soloNote=n=>`<article class="note solo${dirc}" style="${nst(n)}">${noteFull(n,true)}</article>`;
 
 function notasFiltradas(){
   const s=norm(busca);
-  return D.notes.filter(n=>(!sinTexto||!plain(n.content))&&(!filtro||n.tags.some(t=>t.tid==filtro))&&(!s||norm(n.title+' '+n.content+' '+ref(n)+(buscaTags?' '+n.tags.map(t=>t.name).join(' | '):'')).includes(s)));
+  return ordenar(D.notes.filter(n=>(!sinTexto||!plain(n.content))&&(!filtro||n.tags.some(t=>t.tid==filtro))&&(!s||norm(n.title+' '+n.content+' '+ref(n)+(buscaTags?' '+n.tags.map(t=>t.name).join(' | '):'')).includes(s))));
 }
 function vNotas(){
   const activa=D.tags.find(t=>t.id==filtro);
   const puestos=[activa&&activa.name,sinTexto&&'Sin texto'].filter(Boolean).join(', ');
   const chips=[...D.tags].sort(tagSort==='num'?(a,b)=>b.n-a.n||porNombre(a,b):porNombre).map(t=>`<button class="chip" data-tag="${t.id}" aria-pressed="${filtro==t.id}">${esc(t.name)}<small>${t.n}</small></button>`).join('');
   $('#view').innerHTML=`<div class="tools"><input type="search" id="s" placeholder="Buscar en tus notas" value="${esc(busca)}" aria-label="Buscar en tus notas">
+    <select id="orden" aria-label="Ordenar las notas">${ORDENES.map(o=>`<option value="${o[0]}"${orden===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select>
     <div class="vsw" role="group" aria-label="Vista de las notas">${VIEWS.map(v=>`<button data-nv="${v[0]}" aria-pressed="${nview===v[0]}" type="button" title="${v[1]}"><span aria-hidden="true">${v[2]}</span><span class="lbl">${v[1]}</span></button>`).join('')}</div></div>
     <div class="tools chipsrow"><button class="chip" data-toggle type="button" aria-expanded="${tagsOpen}" aria-controls="tagpanel">Etiquetas${puestos?': '+esc(puestos):''} <span aria-hidden="true">${tagsOpen?'▴':'▾'}</span></button>${puestos?'<button class="chip" data-clear type="button">Quitar filtro ✕</button>':''}
-      <span class="opts" style="margin:0"><label><input type="checkbox" id="btags"${buscaTags?' checked':''}>Buscar también en etiquetas</label></span></div>
+      <span class="opts" style="margin:0"><label><input type="checkbox" id="btags"${buscaTags?' checked':''}>Buscar también en etiquetas</label><label style="margin-left:14px"><input type="checkbox" id="bshare"${verBotones?' checked':''}>Botones para copiar y compartir</label><label style="margin-left:14px"><input type="checkbox" id="brel"${verRel?' checked':''}>Ver relacionadas</label><span class="leer"><button type="button" class="chip" data-letra="-10" aria-label="Letra más pequeña">A−</button><button type="button" class="chip" data-letra="10" aria-label="Letra más grande">A+</button><button type="button" class="chip" id="blectura">Modo lectura</button></span></span></div>
     <div id="tagpanel"${tagsOpen?'':' hidden'}><div class="opts"><label>Ordenar por <select id="tsort"><option value="nombre"${tagSort==='nombre'?' selected':''}>Nombre</option><option value="num"${tagSort==='num'?' selected':''}>Número de notas</option></select></label><label><input type="checkbox" id="tdef"${pref('tagsdef')==='abiertas'?' checked':''}>Desplegadas por defecto</label></div>
     <div class="tools"><button class="chip" data-vacias type="button" aria-pressed="${sinTexto}">Sin texto<small>${D.notes.filter(n=>!plain(n.content)).length}</small></button>${chips}</div></div><p class="count" id="cnt" aria-live="polite"></p><div id="nl"></div>`;
     $('#view [data-vacias]').onclick=()=>{sinTexto=!sinTexto;nidx=0;nopen=null;vNotas()};
   $('#view [data-toggle]').onclick=()=>{tagsOpen=!tagsOpen;vNotas();$('#view [data-toggle]').focus()};
   const quitar=$('#view [data-clear]');
   if(quitar)quitar.onclick=()=>{filtro=null;sinTexto=false;nidx=0;nopen=null;vNotas()};
+  $('#orden').onchange=e=>{orden=e.target.value;setPref('orden',orden);nidx=0;nopen=null;lista()};
   $('#tsort').onchange=e=>{tagSort=e.target.value;setPref('tagsort',tagSort);vNotas();$('#tsort').focus()};
   $('#tdef').onchange=e=>setPref('tagsdef',e.target.checked?'abiertas':'recogidas');
   $('#btags').onchange=e=>{buscaTags=e.target.checked;setPref('buscatags',buscaTags?'si':'no');nidx=0;nopen=null;lista()};
@@ -356,6 +389,8 @@ function lista(){
   else if(nview==='compacta'){box.className='cards';box.innerHTML=r.map(n=>String(n.id)===nopen?cardOpen(n):cardMini(n)).join('')}
   else{nidx=Math.max(0,Math.min(nidx,r.length-1));box.className='';
     box.innerHTML=`<div class="solo-wrap" data-swipe>${soloNote(r[nidx])}</div>${pager(r.length,nidx,'n')}`;dirc=''}
+  resaltar(box);
+  decorar(box);
 }
 
 /* ===== Selector de números (sirve para notas e imágenes) ===== */
@@ -430,7 +465,8 @@ function vMarcas(){
   const g={};D.marks.forEach(m=>{const k=m.b?BOOKS[m.b-1]:(m.lt||m.ks||'Publicaciones');(g[k]=g[k]||[]).push(m)});
   const rows=Object.entries(g).map(([k,a])=>`<div class="book"><h3>${esc(k)}</h3><div class="pass">${a.map(m=>{
     const v=m.v1!=null?(m.v1==m.v2?':'+m.v1:':'+m.v1+'-'+m.v2):'';
-    return `<span style="--mk:${(COL[m.col]||['','#999'])[1]}88">${m.b?m.c+v:esc(m.lt||m.ks)+(v?' · párr. '+m.v1:'')}</span>`}).join('')}</div></div>`).join('');
+    const t=`<span style="--mk:${(COL[m.col]||['','#999'])[1]}88">${m.b?m.c+v:esc(m.lt||m.ks)+(v?' · párr. '+m.v1:'')}</span>`;
+      return m.b&&m.c?`<a class="jw" href="${jwUrl(m.b,m.c,m.v1,m.v2)}" target="_blank" rel="noopener" title="Abrir en jw.org">${t}</a>`:t}).join('')}</div></div>`).join('');
   $('#view').innerHTML=`<div class="bar" role="img" aria-label="Reparto de subrayados por color">${bar}</div><div class="legend">${leg}</div>${rows}`;
 }
 

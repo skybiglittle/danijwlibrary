@@ -119,6 +119,10 @@
     if (lista.length === 1 && lista[0].datos) ver(lista[0].datos);
   }
   q('#tgo').onclick = sacar;
+  // al pegar un enlace se busca solo, sin darle al botón
+  q('#turl').addEventListener('paste', () => setTimeout(() => {
+    if (!q('#tgo').disabled && /https?:\/\/[^\s]*jw\.org\//.test(q('#turl').value)) sacar();
+  }));
   q('#tlista').onclick = async (e) => {
     const b = e.target.closest('button');
     if (!b) return;

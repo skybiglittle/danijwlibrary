@@ -337,6 +337,33 @@ app.get('/api/transcripcion', async (req, res) => {
   }
 });
 
+// Lista de los vídeos de una sección (…#es/categories/VODPgmEvtMorningWorship).
+app.get('/api/categoria', async (req, res) => {
+  const fallo = (codigo, error) => res.status(codigo).json({ error });
+  const m = String(req.query.url).match(/#([a-z-]+)\/categories\/([\w-]{2,80})\/?$/i);
+  const idiomas = { es: 'S', en: 'E', pt: 'T', 'pt-pt': 'TPO', fr: 'F', it: 'I', de: 'X', ca: 'AN' };
+  const idioma = m && idiomas[m[1].toLowerCase()];
+  if (!idioma) return fallo(400, 'No reconozco el enlace de esa sección.');
+  try {
+    const videos = [], secciones = [];
+    let nombre = m[2];
+    for (let offset = 0; offset < 2000; offset += 100) {
+      const r = await fetch(`https://b.jw-cdn.org/apis/mediator/v1/categories/${idioma}/${m[2]}?detailed=1&clientType=www&limit=100&offset=${offset}`, { signal: AbortSignal.timeout(15000) });
+      if (!r.ok) return fallo(404, 'No encuentro esa sección.');
+      const j = await r.json();
+      const c = j.category || {};
+      nombre = c.name || nombre;
+      if (!offset) (c.subcategories || []).forEach((s) => secciones.push({ titulo: s.name || s.key, url: `https://www.jw.org/es/biblioteca/videos/#${m[1]}/categories/${s.key}` }));
+      (c.media || []).forEach((v) => videos.push({ titulo: v.title, enlace: `https://www.jw.org/finder?srcid=share&wtlocale=${idioma}&lank=${v.languageAgnosticNaturalKey}` }));
+      if (!(c.media || []).length || videos.length >= (j.pagination?.totalCount || 0)) break;
+    }
+    res.json({ nombre, videos, secciones });
+  } catch (e) {
+    console.warn('Sección:', e.message);
+    fallo(502, 'No se pudo consultar jw.org. Inténtalo de nuevo.');
+  }
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
 ensure().catch(e => console.error('No se pudo preparar la base de datos:', e.message));
 app.listen(PORT, () => console.log('Escuchando en el puerto ' + PORT));

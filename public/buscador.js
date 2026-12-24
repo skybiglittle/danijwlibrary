@@ -21,6 +21,31 @@
   // capítulo:versículos (la coma no se come el número de "1 Juan")
   const RE_CITA = new RegExp('^(\\d{1,3}):(' + V + '(?:\\s*,\\s*' + V + '(?!\\s*\\p{L}))*)', 'u');
 
+  // referencias de publicaciones: "w07 15/11 pág. 13", "w16.12 31", "it-2 353", "od 90"
+  const NUM = '\\d{1,3}(?:\\s*[-–—]\\s*\\d{1,3}|\\s*,\\s*\\d{1,3}(?![\\d/]|\\s*\\p{L}))*';
+  const PAG = '(?:pags?\\.|paginas?|pags?(?=\\s*\\d)|pp?\\.)';
+  const PARR = '(?:\\s*,?\\s*(?:parrs?\\.|parrafos?)\\s*' + NUM + ')?';
+  const REVISTA = '(?:(?:wp?|g)\\d{2}\\s+\\d{1,2}/\\d{1,2}|(?:wp?|ws|g|km|mwb)\\d{2}\\.\\d{1,2}|(?:g|km)\\s+\\d{1,2}/\\d{2})';
+  // libros: las siglas que también son palabras solo valen con "pág."
+  const LIBROS = '(?:it-[12]|od|kr|jv|rr|bhs|lff|lfb|jr|dp|gt|lr|yp[12]?|jy|sh|rs|bt|ia|yb\\d{2})';
+  const DUDOSAS = '(?:si|re|cl|be|my|wt)';
+  const RE_PUB = new RegExp('(?<![\\p{L}\\d/.-])(?:'
+    + '(' + REVISTA + ')(?![\\d/])(?:\\s*,?\\s*(?:' + PAG + '\\s*)?(?!\\d{1,3}\\s+\\p{Lu})(' + NUM + '))?'
+    + '|(' + LIBROS + ')\\s+(?:' + PAG + '\\s*)?(' + NUM + ')'
+    + '|(' + DUDOSAS + ')\\s+' + PAG + '\\s*(' + NUM + '))' + PARR, 'gu');
+
+  function publicaciones(texto) {
+    const original = texto.normalize('NFC'), t = sinTildes(original);
+    const res = [], vistos = new Set();
+    for (const m of t.matchAll(RE_PUB)) {
+      const q = [m[1] || m[3] || m[5], m[2] || m[4] || m[6]].filter(Boolean).join(' ').replace(/\s+/g, ' ');
+      if (vistos.has(q)) continue;
+      vistos.add(q);
+      res.push({ etiqueta: original.slice(m.index, m.index + m[0].length).replace(/\s+/g, ' '), url: 'https://wol.jw.org/es/wol/l/r4/lp-s?q=' + encodeURIComponent(q) });
+    }
+    return res;
+  }
+
   function buscar(texto) {
     const t = sinTildes(texto.normalize('NFC'));
     const res = [], vistos = new Set();
@@ -71,17 +96,18 @@
         if (u) add(b, +u[0], 0, +u[0], 0);
       }
     }
-    return res;
+    return res.concat(publicaciones(texto));
   }
   window.buscarTextos = buscar;
 
   const q = (s) => document.querySelector(s);
   function pintar() {
     const texto = q('#btexto').value, r = buscar(texto);
-    q('#bcuenta').textContent = r.length ? r.length + (r.length === 1 ? ' texto encontrado' : ' textos encontrados')
-      : texto.trim() ? 'No he encontrado ningún texto bíblico.' : '';
+    q('#bcuenta').textContent = r.length ? r.length + (r.length === 1 ? ' referencia encontrada' : ' referencias encontradas')
+      : texto.trim() ? 'No he encontrado ninguna cita ni referencia.' : '';
     q('#blista').innerHTML = r.map((x) => `<a class="ghost" href="${x.url}" target="_blank" rel="noopener">${x.etiqueta} ↗</a>`).join('');
   }
+  q('#busc .hero p').textContent = 'Pega un texto y tendrás un enlace a cada cita bíblica y referencia de publicaciones en la Biblioteca en línea.';
   q('#btexto').addEventListener('input', pintar);
   q('#blimpiar').addEventListener('click', () => { q('#btexto').value = ''; pintar(); q('#btexto').focus(); });
 })();

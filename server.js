@@ -18,6 +18,9 @@ const app = express();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 60 * 1024 * 1024 } });
 
 app.get('/healthz', (req, res) => res.send('ok'));
+// Icono y manifiesto sin contraseña: el móvil los pide al instalar la app y no contienen datos.
+app.get(['/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'],
+  (req, res) => res.sendFile(path.join(__dirname, 'public', req.path)));
 
 // Contraseña única (tus notas son privadas). Usuario: cualquiera.
 const same = (a, b) => {

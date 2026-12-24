@@ -278,6 +278,36 @@ app.post('/api/reading', express.json({ limit: '100kb' }), async (req, res) => {
   }
 });
 
+// Referencia a un artículo ("it-1 “Arqueología” párrs. 36-37"): busca su número en la
+// Biblioteca en línea y lleva al párrafo. Si no lo encuentra, abre la búsqueda normal.
+const articulos = new Map();
+const limpiar = (s) => s.replace(/<[^>]*>/g, '').replace(/&nbsp;|\s+/g, ' ').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+app.get('/api/ref', async (req, res) => {
+  const titulo = String(req.query.t || '').slice(0, 100);
+  const enciclopedia = /^it-[12]$/.test(req.query.libro);
+  const wol = 'https://wol.jw.org/es/wol/';
+  const clave = (enciclopedia ? 'it:' : '') + limpiar(titulo);
+  let id = articulos.get(clave);
+  if (!id) {
+    try {
+      const r = await fetch(wol + 's/r4/lp-s?p=par&q=' + encodeURIComponent(titulo) + (enciclopedia ? '&fc%5B%5D=it' : ''),
+        { headers: { 'User-Agent': 'Mozilla/5.0', 'Accept-Language': 'es' }, signal: AbortSignal.timeout(8000) });
+      const html = await r.text();
+      for (const m of html.matchAll(/<a\b[^>]*href="[^"]*\/wol\/d\/r4\/lp-s\/(\d+)[^"]*"[^>]*>([\s\S]*?)<\/a>/g)) {
+        if (limpiar(m[2]) === limpiar(titulo)) { id = m[1]; articulos.set(clave, id); break; }
+      }
+      if (!id) console.warn('Referencia sin artículo:', titulo, r.status);
+    } catch (e) {
+      console.warn('No se pudo consultar la Biblioteca en línea:', e.message);
+    }
+  }
+  if (!id) return res.redirect(wol + 'l/r4/lp-s?q=' + encodeURIComponent(titulo));
+  const p = String(req.query.p || '').match(/^(\d{1,3})(?:-(\d{1,3}))?$/);
+  // la web numera uno por delante (cuenta el título): el párrafo 36 es h=37
+  const marca = p ? '#h=' + (p[2] ? `${+p[1] + 1}:0-${+p[2] + 1}:0` : +p[1] + 1) : '';
+  res.redirect(wol + 'd/r4/lp-s/' + id + marca);
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
 ensure().catch(e => console.error('No se pudo preparar la base de datos:', e.message));
 app.listen(PORT, () => console.log('Escuchando en el puerto ' + PORT));

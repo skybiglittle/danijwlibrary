@@ -32,16 +32,25 @@
   const RE_PUB = new RegExp('(?<![\\p{L}\\d/.-])(?:'
     + '(' + REVISTA + ')(?![\\d/])(?:\\s*,?\\s*(?:' + PAG + '\\s*)?(?!\\d{1,3}\\s+\\p{Lu})(' + NUM + '))?'
     + '|(' + LIBROS + ')\\s+(?:' + PAG + '\\s*)?(' + NUM + ')'
-    + '|(' + DUDOSAS + ')\\s+' + PAG + '\\s*(' + NUM + '))' + PARR, 'gu');
+    + '|(' + DUDOSAS + ')\\s+' + PAG + '\\s*(' + NUM + '))' + PARR
+    // libro y artículo entre comillas: it-1 “Arqueología” párrs. 36-37
+    + '|(?<![\\p{L}\\d/.-])(?:' + LIBROS + '|' + DUDOSAS + ')\\s*,?\\s*[“"«]\\s*([^“”"«»\\n]{2,80}?)\\s*[”"»]' + PARR, 'gu');
 
   function publicaciones(texto) {
     const original = texto.normalize('NFC'), t = sinTildes(original);
     const res = [], vistos = new Set();
     for (const m of t.matchAll(RE_PUB)) {
-      const q = [m[1] || m[3] || m[5], m[2] || m[4] || m[6]].filter(Boolean).join(' ').replace(/\s+/g, ' ');
+      // con artículo se busca su título (tal como está escrito)
+      const q = m[7] ? original.slice(m.index, m.index + m[0].length).match(/[“"«]\s*(.+?)\s*[”"»]/)[1]
+        : [m[1] || m[3] || m[5], m[2] || m[4] || m[6]].filter(Boolean).join(' ').replace(/\s+/g, ' ');
       if (vistos.has(q)) continue;
       vistos.add(q);
-      res.push({ etiqueta: original.slice(m.index, m.index + m[0].length).replace(/\s+/g, ' '), url: 'https://wol.jw.org/es/wol/l/r4/lp-s?q=' + encodeURIComponent(q) });
+      let url = 'https://wol.jw.org/es/wol/l/r4/lp-s?q=' + encodeURIComponent(q);
+      if (m[7]) { // artículo: el servidor busca su dirección y salta al párrafo
+        const p = m[0].match(/parr[a-z]*\.?\s*(\d+)(?:\s*[-–—,]\s*(\d+))?/);
+        url = '/api/ref?libro=' + m[0].match(/^[a-z0-9-]+/)[0] + '&t=' + encodeURIComponent(q) + (p ? '&p=' + p[1] + (p[2] ? '-' + p[2] : '') : '');
+      }
+      res.push({ etiqueta: original.slice(m.index, m.index + m[0].length).replace(/\s+/g, ' '), url });
     }
     return res;
   }

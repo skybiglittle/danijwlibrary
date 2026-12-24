@@ -3,8 +3,9 @@
   const q = (s) => document.querySelector(s);
   const sec = q('#trans');
   sec.innerHTML = `<div class="hero"><h1>Transcripciones</h1><p>Pega el enlace de un vídeo de jw.org para leer su texto.</p></div>
-    <div class="tr-f"><input id="turl" type="url" placeholder="https://www.jw.org/finder?…&lank=…" aria-label="Enlace del vídeo"><button class="ghost" id="tgo" type="button">Sacar el texto</button></div>
+    <div class="tr-f"><textarea id="turl" rows="4" placeholder="Pega uno o varios enlaces de vídeos (uno por línea), o el de una sección" aria-label="Enlaces de vídeos o de una sección"></textarea><button class="ghost" id="tgo" type="button">Sacar</button></div>
     <p id="test" aria-live="polite"></p>
+    <div id="tlista"></div>
     <div id="tres" hidden>
       <h2 id="ttit"></h2>
       <p><a id="tenl" target="_blank" rel="noopener">Abrir el vídeo en jw.org</a> <button class="ghost" id="tcenl" type="button">Copiar enlace</button></p>
@@ -59,33 +60,81 @@
     q('#ttxt .hit')?.scrollIntoView({ block: 'center' });
   }
 
+  async function pedir(ruta, url) {
+    const r = await fetch(ruta + '?url=' + encodeURIComponent(url));
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'No se pudo obtener.');
+    return j;
+  }
+  function ver(j) {
+    titulo = j.titulo;
+    parrafos = leer(j.vtt);
+    q('#ttit').textContent = titulo;
+    q('#tenl').href = j.enlace;
+    q('#tbus').value = '';
+    q('#tcitas').innerHTML = window.buscarTextos(parrafos.map((p) => p.texto).join('\n'))
+      .map((x) => `<a class="chip" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.etiqueta)}</a>`).join('');
+    q('#tres').hidden = false;
+    pintar();
+    q('#tres').scrollIntoView();
+  }
+
+  let lista = []; // { titulo, enlace, datos?, error? } o { titulo, url } si es una subsección
+  const pintarLista = (nombre) => {
+    const enlaces = lista.filter((v) => v.enlace).length;
+    q('#tlista').innerHTML = (nombre ? `<h2>${esc(nombre)}</h2>` : '')
+      + (enlaces > 1 ? `<p>${enlaces} vídeos <button class="ghost" type="button" data-todos>Copiar todos los enlaces</button></p>` : '')
+      + lista.map((v, i) => `<div class="tr-v"><span>${esc(v.titulo)}${v.error ? `<small>${esc(v.error)}</small>` : ''}</span>`
+        + (v.url ? `<button class="ghost" type="button" data-sec="${i}">Abrir sección</button>`
+          : (v.enlace ? `<a href="${esc(v.enlace)}" target="_blank" rel="noopener">jw.org</a><button class="ghost" type="button" data-ver="${i}">Ver texto</button>` : ''))
+        + '</div>').join('');
+  };
+
   async function sacar() {
-    const url = q('#turl').value.trim();
-    if (!url) return;
+    const urls = [...new Set(q('#turl').value.match(/https?:\/\/\S+/g) || [])];
+    if (!urls.length) { q('#test').textContent = 'Pega al menos un enlace.'; return; }
     q('#tgo').disabled = true;
     q('#tres').hidden = true;
-    q('#test').textContent = 'Buscando los subtítulos…';
-    try {
-      const r = await fetch('/api/transcripcion?url=' + encodeURIComponent(url));
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error || 'No se pudo obtener el texto.');
-      titulo = j.titulo;
-      parrafos = leer(j.vtt);
-      q('#ttit').textContent = titulo;
-      q('#tenl').href = j.enlace;
-      q('#tbus').value = '';
-      q('#tcitas').innerHTML = window.buscarTextos(parrafos.map((p) => p.texto).join('\n'))
-        .map((x) => `<a class="chip" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.etiqueta)}</a>`).join('');
-      q('#test').textContent = '';
-      q('#tres').hidden = false;
-      pintar();
-    } catch (e) {
-      q('#test').textContent = e.message;
+    q('#tlista').innerHTML = '';
+    lista = [];
+    let nombre = '', hechos = 0;
+    for (const url of urls) {
+      q('#test').textContent = `Buscando ${++hechos} de ${urls.length}…`;
+      try {
+        if (url.includes('/categories/')) {
+          const c = await pedir('/api/categoria', url);
+          nombre = urls.length === 1 ? c.nombre : '';
+          lista.push(...c.secciones, ...c.videos);
+        } else {
+          const d = await pedir('/api/transcripcion', url);
+          lista.push({ titulo: d.titulo, enlace: d.enlace, datos: d });
+        }
+      } catch (e) {
+        lista.push({ titulo: url, error: e.message });
+      }
+      pintarLista(nombre);
     }
+    q('#test').textContent = lista.length ? '' : 'No hay vídeos en esa sección.';
     q('#tgo').disabled = false;
+    if (lista.length === 1 && lista[0].datos) ver(lista[0].datos);
   }
   q('#tgo').onclick = sacar;
-  q('#turl').onkeydown = (e) => { if (e.key === 'Enter') sacar(); };
+  q('#tlista').onclick = async (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.sec) { q('#turl').value = lista[b.dataset.sec].url; return sacar(); }
+    if ('todos' in b.dataset) {
+      try { await navigator.clipboard.writeText(lista.filter((v) => v.enlace).map((v) => v.titulo + '\n' + v.enlace).join('\n\n')); b.textContent = 'Copiados'; }
+      catch (x) { alert('No se pudo copiar.'); }
+      return;
+    }
+    const v = lista[b.dataset.ver];
+    b.disabled = true;
+    q('#test').textContent = '';
+    try { ver((v.datos = v.datos || await pedir('/api/transcripcion', v.enlace))); }
+    catch (x) { b.insertAdjacentHTML('afterend', `<small>${esc(x.message)}</small>`); }
+    b.disabled = false;
+  };
   q('#tbus').oninput = pintar;
   q('#tmin').onchange = pintar;
   q('#tcop').onclick = async () => {

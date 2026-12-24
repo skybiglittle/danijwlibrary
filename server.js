@@ -308,6 +308,35 @@ app.get('/api/ref', async (req, res) => {
   res.redirect(wol + 'd/r4/lp-s/' + id + marca);
 });
 
+// Transcripción de un vídeo de jw.org: pide sus datos y devuelve el archivo de subtítulos.
+app.get('/api/transcripcion', async (req, res) => {
+  const fallo = (codigo, error) => res.status(codigo).json({ error });
+  let enlace;
+  try { enlace = new URL(String(req.query.url)); } catch (e) { return fallo(400, 'Eso no parece un enlace.'); }
+  // vale el enlace de "Compartir" (?lank=) y el de la barra de direcciones (#es/mediaitems/…/pub-…_VIDEO)
+  const barra = enlace.hash.match(/^#([a-z-]+)\/mediaitems\/(?:[^/]+\/)*((?:pub|docid)-[\w-]+)\/?$/i);
+  const lank = enlace.searchParams.get('lank') || barra?.[2] || '';
+  const idiomas = { es: 'S', en: 'E', pt: 'T', 'pt-pt': 'TPO', fr: 'F', it: 'I', de: 'X', ca: 'AN' };
+  const idioma = enlace.searchParams.get('wtlocale') || (barra ? idiomas[barra[1].toLowerCase()] : 'S') || '';
+  if (!/^[\w-]{3,80}$/.test(lank) || !/^[A-Z0-9]{1,5}$/.test(idioma)) return fallo(400, 'No reconozco ese enlace. Prueba con el del botón “Compartir” del vídeo.');
+  try {
+    const pedir = (u) => fetch(u, { signal: AbortSignal.timeout(10000) });
+    const r = await pedir(`https://b.jw-cdn.org/apis/mediator/v1/media-items/${idioma}/${lank}?clientType=www`);
+    const video = r.ok ? (await r.json()).media?.[0] : null;
+    if (!video) return fallo(404, 'No encuentro ese vídeo.');
+    const sub = video.files?.find((f) => f.subtitles?.url)?.subtitles.url;
+    if (!sub) return fallo(404, 'Este vídeo no tiene subtítulos.');
+    const host = new URL(sub).hostname;
+    if (!/(^|\.)(jw-cdn\.org|jw\.org)$/.test(host)) return fallo(502, 'Los subtítulos vienen de una dirección inesperada.');
+    const s = await pedir(sub);
+    if (!s.ok) return fallo(502, 'No se pudieron descargar los subtítulos.');
+    res.json({ titulo: video.title || lank, vtt: await s.text(), enlace: `https://www.jw.org/finder?srcid=share&wtlocale=${idioma}&lank=${lank}` });
+  } catch (e) {
+    console.warn('Transcripción:', e.message);
+    fallo(502, 'No se pudo consultar jw.org. Inténtalo de nuevo.');
+  }
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
 ensure().catch(e => console.error('No se pudo preparar la base de datos:', e.message));
 app.listen(PORT, () => console.log('Escuchando en el puerto ' + PORT));

@@ -119,6 +119,12 @@
     if (lista.length === 1 && lista[0].datos) ver(lista[0].datos);
   }
   q('#tgo').onclick = sacar;
+  // lo usa la pestaña Vídeos
+  window.verTranscripcion = (enlace) => {
+    if (q('#tgo').disabled) return;
+    q('#turl').value = enlace;
+    sacar();
+  };
   // al pegar un enlace se busca solo, sin darle al botón
   q('#turl').addEventListener('paste', () => setTimeout(() => {
     if (!q('#tgo').disabled && /https?:\/\/[^\s]*jw\.org\//.test(q('#turl').value)) sacar();

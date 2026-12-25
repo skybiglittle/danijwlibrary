@@ -89,7 +89,7 @@ dialog img{max-width:94vw;max-height:90vh;border-radius:10px;display:block}
 .sw{display:flex;gap:6px;padding:14px 0 0;flex-wrap:wrap}
 .sw button{background:none;border:1px solid var(--line);border-radius:999px;padding:8px 18px;font-weight:500;color:var(--mute)}
 .sw button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--on)}
-#lect,#busc,#trans{display:none;padding-bottom:80px}
+#lect,#busc,#trans,#videos{display:none;padding-bottom:80px}
 .tr-f{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
 .tr-f input[type=url],.tr-f input[type=search]{flex:1 1 240px;min-width:0;padding:10px 16px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit}
 .tr-c{display:flex;flex-wrap:wrap;gap:6px}
@@ -229,7 +229,7 @@ mark.hit{background:#FFDD55;color:#1B2B2A;border-radius:3px}
 </head>
 <body>
 <main class="wrap">
-<div class="sw" role="tablist" aria-label="Sección"><button role="tab" data-s="cuaderno" aria-selected="true">Cuaderno</button><button role="tab" data-s="lectura" aria-selected="false">Lectura de la Biblia</button><button role="tab" data-s="textos" aria-selected="false">Buscador de textos</button><button role="tab" data-s="trans" aria-selected="false">Transcripciones</button></div>
+<div class="sw" role="tablist" aria-label="Sección"><button role="tab" data-s="cuaderno" aria-selected="true">Cuaderno</button><button role="tab" data-s="lectura" aria-selected="false">Lectura de la Biblia</button><button role="tab" data-s="textos" aria-selected="false">Buscador de textos</button><button role="tab" data-s="trans" aria-selected="false">Transcripciones</button><button role="tab" data-s="videos" aria-selected="false">Vídeos</button></div>
 <section id="intro">
   <h1>Tu cuaderno de JW Library</h1>
   <p>Importa tu copia de seguridad una vez y tus notas, subrayados e imágenes quedarán guardados aquí.</p>
@@ -256,6 +256,7 @@ mark.hit{background:#FFDD55;color:#1B2B2A;border-radius:3px}
   <div id="lv"><p class="empty">Cargando…</p></div>
 </section>
 <section id="trans"></section>
+<section id="videos"></section>
 <section id="busc">
   <div class="hero"><h1>Buscador de textos</h1><p>Pega un texto y tendrás un enlace a cada cita bíblica en la Biblioteca en línea.</p></div>
   <textarea id="btexto" rows="10" placeholder="Pega aquí tu texto" aria-label="Texto con citas bíblicas"></textarea>
@@ -507,12 +508,13 @@ const dz=$('#drop');
 ['dragleave','drop'].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.remove('over')}));
 dz.addEventListener('drop',e=>e.dataTransfer.files[0]&&load(e.dataTransfer.files[0]));
 /* ===== Lectura de la Biblia (independiente del cuaderno) ===== */
-let sec=(()=>{try{return ['lectura','textos','trans'].includes(localStorage.sec)?localStorage.sec:'cuaderno'}catch(e){return'cuaderno'}})();
+let sec=(()=>{try{return ['lectura','textos','trans','videos'].includes(localStorage.sec)?localStorage.sec:'cuaderno'}catch(e){return'cuaderno'}})();
 function applySec(){
   const L=sec==='lectura';
   $('#lect').style.display=L?'block':'none';
   $('#busc').style.display=sec==='textos'?'block':'none';
   $('#trans').style.display=sec==='trans'?'block':'none';
+  $('#videos').style.display=sec==='videos'?'block':'none';
   if(sec!=='cuaderno'){$('#intro').style.display='none';$('#app').style.display='none'}
   else if(D.empty||!D.notes){$('#intro').style.display='grid';$('#app').style.display='none'}
   else{$('#intro').style.display='none';$('#app').style.display='block'}
@@ -627,6 +629,7 @@ boot();
 </script>
 <script src="buscador.js"></script>
 <script src="transcripciones.js"></script>
+<script src="videos.js"></script>
 <script src="progreso.js"></script>
 <script src="addnote.js"></script>
 <script src="copia.js"></script>

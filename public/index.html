@@ -128,6 +128,8 @@ dialog img{max-width:94vw;max-height:90vh;border-radius:10px;display:block}
 .chs{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:8px;padding:6px 0 12px}
 .ch{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;font-weight:500}
 .ch[aria-pressed="true"]{background:var(--accent);color:var(--on);border-color:var(--accent)}
+.ch{position:relative}
+.ch.nota::after{content:"";position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:#E8913A}
 .ch.hl{outline:3px solid var(--accent);outline-offset:2px}
 .bf{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:0 0 16px;color:var(--mute);font-size:.9rem}
 .ba{display:flex;gap:8px}
@@ -244,7 +246,7 @@ mark.hit{background:#FFDD55;color:#1B2B2A;border-radius:3px}
 </section>
 
 <section id="app">
-  <div class="top"><span id="meta"></span><span class="acts"><a class="ghost" id="dl" href="/api/backup" download hidden>Descargar copia</a><button class="ghost" id="again">Importar otra copia</button></span></div>
+  <div class="top"><span id="meta"></span><span class="acts"><a class="ghost" id="dl" href="/api/backup?original=1" download hidden>Descargar sin notas</a><button class="ghost" id="again">Importar otra copia</button></span></div>
   <div class="hero"><h1>Tu biblioteca</h1><p id="lead"></p><div class="stats" id="stats"></div></div>
   <nav role="tablist" id="tabs"></nav>
   <div id="view"></div>
@@ -321,6 +323,8 @@ function show(){
   $('#stats').innerHTML=st.map(s=>`<div><b>${s[0]}</b><span>${s[1]}</span></div>`).join('');
   $('#intro').style.display='none';$('#app').style.display='block';window.scrollTo(0,0);
   tabs();render();
+  const an=$('#anadir');if(an)an.hidden=!D.notes.some(n=>n.id<0);
+  if(R)for(let b=1;b<=66;b++)refreshBook(b); // puntitos al día
 }
 
 function tabs(){
@@ -536,7 +540,7 @@ async function lectLoad(){
     const r=await fetch('/api/reading');
     if(!r.ok)throw new Error('El servidor respondió '+r.status);
     const j=await r.json();
-    R={ch:j.chapters,read:new Map(j.read.map(x=>[rk(x.book,x.chapter),x.read_at])),off:[0]};
+    R={plan:j.plan,ch:j.chapters,read:new Map(j.read.map(x=>[rk(x.book,x.chapter),x.read_at])),off:[0]};
     R.ch.forEach(n=>R.off.push(R.off[R.off.length-1]+n));
     renderLect();
   }catch(e){
@@ -547,7 +551,7 @@ async function lectLoad(){
 const bookHtml=b=>`<details class="bk" id="bk${b}" data-b="${b}"><summary><span class="nm">${esc(NOMBRE(b))}</span><span class="ct"></span><span class="mb"><i></i></span></summary><div class="chs">${Array.from({length:R.ch[b-1]},(_,i)=>`<button class="ch" data-c="${i+1}" aria-pressed="false">${i+1}</button>`).join('')}</div><div class="bf"><span class="dt"></span><span class="ba"><button class="ghost" data-all="${b}">Marcar todo</button><button class="ghost" data-none="${b}">Quitar todo</button></span></div></details>`;
 function renderLect(){
   const part=(t,a,z,id)=>`<h2 class="sh">${t}<small id="${id}"></small></h2>`+Array.from({length:z-a+1},(_,i)=>bookHtml(a+i)).join('');
-  $('#lv').innerHTML='<div id="lsum"></div><div id="lnext"></div>'+part('Escrituras Hebreas y Arameas',1,39,'c1')+part('Escrituras Griegas Cristianas',40,66,'c2');
+  $('#lv').innerHTML='<div id="lsum"></div><div id="lplan"></div><div id="lnext"></div>'+part('Escrituras Hebreas y Arameas',1,39,'c1')+part('Escrituras Griegas Cristianas',40,66,'c2');
   for(let b=1;b<=66;b++)refreshBook(b);
   refreshSum();refreshNext();
 }
@@ -556,11 +560,13 @@ function refreshBook(b){
   el.classList.toggle('done',done);
   el.querySelector('.ct').textContent=(done?'✓ ':'')+n+'/'+t;
   el.querySelector('.mb i').style.width=(n/t*100)+'%';
+  const conNota=new Set((D.notes||[]).filter(n=>n.b===b).map(n=>n.c));
   el.querySelectorAll('.ch').forEach(x=>{
-    const c=+x.dataset.c,d=R.read.get(rk(b,c));
+    const c=+x.dataset.c,d=R.read.get(rk(b,c)),nota=conNota.has(c);
+    x.classList.toggle('nota',nota);
     x.setAttribute('aria-pressed',!!d);
     x.title=d?'Leído el '+fd(d):'';
-    x.setAttribute('aria-label','Capítulo '+c+(d?', leído el '+fd(d):', sin leer'));
+    x.setAttribute('aria-label','Capítulo '+c+(d?', leído el '+fd(d):', sin leer')+(nota?', con notas':''));
   });
   let last=null;
   for(let c=1;c<=t;c++){const d=R.read.get(rk(b,c));if(d&&(!last||d>last.d||(d===last.d&&c>last.c)))last={c,d}}
@@ -587,6 +593,7 @@ function nextUp(){
   return{last,next:null};
 }
 function refreshNext(){
+  if(window.refreshPlan)refreshPlan();
   const r=nextUp(),el=$('#lnext');
   if(!r.next){el.innerHTML='<div class="nx"><div><strong>¡Has leído toda la Biblia!</strong><span class="su">Todos los capítulos están marcados.</span></div></div>';return}
   const {b,c}=r.next;
@@ -631,6 +638,7 @@ boot();
 <script src="transcripciones.js"></script>
 <script src="videos.js"></script>
 <script src="progreso.js"></script>
+<script src="plan.js"></script>
 <script src="addnote.js"></script>
 <script src="copia.js"></script>
 </body>

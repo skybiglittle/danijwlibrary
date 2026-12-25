@@ -27,7 +27,7 @@ Abre http://localhost:3000
 
 ## Notas
 - Importar otra copia **sustituye** los datos anteriores.
-- Se guarda también el archivo `.jwlibrary` original, tal cual, y puedes bajarlo con el botón «Descargar copia». Solo se conserva la última copia importada.
+- Se guarda también el archivo `.jwlibrary` original, tal cual, y puedes bajarlo con el botón «Descargar sin notas». Se conservan las 3 últimas copias importadas (botón «Copias anteriores»).
 - Las imágenes y el archivo original se guardan en la propia base de datos (bytea); con tu copia actual ocupa unos 13 MB de los 500 MB del plan gratuito de Neon.
 - En el plan gratuito de Render la web se duerme tras un rato sin uso y tarda unos segundos en despertar.
 - Sin `APP_PASSWORD` el servidor no arranca, para que tus notas nunca queden públicas.

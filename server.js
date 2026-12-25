@@ -112,9 +112,19 @@ app.post('/api/import', upload.single('file'), async (req, res) => {
 
       // si es exactamente el mismo archivo que ya está guardado, no hay nada que hacer
       const md5 = crypto.createHash('md5').update(req.file.buffer).digest('hex');
-      if ((await client.query('select 1 from backups where id=1 and md5(data)=$1', [md5])).rowCount) {
+      if ((await client.query('select 1 from backups where id=(select max(id) from backups) and md5(data)=$1', [md5])).rowCount) {
         await client.query('commit');
         return res.json({ ...counts, unchanged: true });
+      }
+
+      // si la copia es más antigua que la guardada, se pregunta antes de tocar nada
+      if (req.query.force !== '1') {
+        const prev = (await client.query(`select value from meta where key='backup'`)).rows[0]?.value.saved;
+        const nueva = man.userDataBackup?.lastModifiedDate || man.creationDate;
+        if (Date.parse(nueva) < Date.parse(prev)) {
+          await client.query('rollback');
+          return res.status(409).json({ error: 'Esta copia es más antigua que la guardada.', older: true, nueva, guardada: prev });
+        }
       }
 
       step(55, `Guardando ${notes.length} notas`);
@@ -167,7 +177,9 @@ app.post('/api/import', upload.single('file'), async (req, res) => {
 
       step(93, 'Guardando la copia');
       const fileName = Buffer.from(req.file.originalname || 'copia.jwlibrary', 'latin1').toString('utf8');
-      await client.query('insert into backups(id,name,size,data) values(1,$1,$2,$3) on conflict (id) do update set name=excluded.name, size=excluded.size, data=excluded.data, uploaded=now()', [fileName, req.file.size, req.file.buffer]);
+      await client.query('insert into backups(id,name,size,data) select coalesce(max(id),0)+1, $1::text, $2::int, $3::bytea from backups', [fileName, req.file.size, req.file.buffer]);
+      // se conservan las 3 últimas
+      await client.query('delete from backups where id not in (select id from backups order by id desc limit 3)');
       const um = man.userDataBackup || {};
       await client.query('insert into meta values($1,$2) on conflict (key) do update set value=excluded.value', ['backup', JSON.stringify({ device: um.deviceName || null, saved: um.lastModifiedDate || man.creationDate || null, importedAt: new Date().toISOString(), fileName, fileSize: req.file.size, hasBackup: true })]);
       // las notas web que ya vienen en la copia dejan de estar pendientes
@@ -219,10 +231,20 @@ app.get('/api/data', async (req, res) => {
   }
 });
 
+app.get('/api/backups', async (req, res) => {
+  try {
+    await ensure();
+    res.json((await pool.query('select id, name, size, uploaded from backups order by id desc')).rows);
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
 app.get('/api/backup', async (req, res) => {
   try {
     await ensure();
-    const r = await pool.query('select name,data from backups where id=1');
+    const r = await pool.query('select name,data from backups where $1::int = 0 or id = $1::int order by id desc limit 1', [parseInt(req.query.id, 10) || 0]);
     if (!r.rows[0]) return res.status(404).send('Todavía no hay ninguna copia guardada.');
     const web = req.query.original ? [] : (await pool.query('select * from web_notes order by id')).rows;
     res.set('Content-Type', 'application/octet-stream')
@@ -252,7 +274,22 @@ app.get('/api/reading', async (req, res) => {
   try {
     await ensure();
     const r = await pool.query('select book, chapter, read_at from reading order by book, chapter');
-    res.json({ chapters: CHAPTERS, read: r.rows });
+    const plan = (await pool.query(`select value from meta where key='plan'`)).rows[0]?.value.fin || null;
+    res.json({ chapters: CHAPTERS, read: r.rows, plan });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// Fecha en la que quieres terminar la Biblia (vacía = sin plan).
+app.post('/api/plan', express.json({ limit: '1kb' }), async (req, res) => {
+  try {
+    await ensure();
+    const fin = String(req.body?.fin || '');
+    if (fin && !/^\d{4}-\d{2}-\d{2}$/.test(fin)) return res.status(400).json({ error: 'Fecha no válida.' });
+    await pool.query(`insert into meta values('plan',$1) on conflict (key) do update set value=excluded.value`, [JSON.stringify({ fin })]);
+    res.json({ fin });
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: e.message });

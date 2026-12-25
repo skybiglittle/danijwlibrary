@@ -118,7 +118,8 @@
   volver.className = 'ghost';
   volver.textContent = '← Volver a vídeos';
   volver.hidden = true;
-  volver.style.marginTop = '12px';
+  // fijo arriba: al abrir el texto la página baja sola y el botón tiene que seguir a la vista
+  volver.style.cssText = 'position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:20;margin-top:12px;background:var(--card);box-shadow:0 2px 8px rgba(0,0,0,.2)';
   volver.onclick = () => history.back();
   q('#trans').prepend(volver);
 

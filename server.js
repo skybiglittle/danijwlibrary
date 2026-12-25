@@ -364,6 +364,68 @@ app.get('/api/categoria', async (req, res) => {
   }
 });
 
+// Catálogo de vídeos (pestaña "Vídeos"). Solo títulos y miniaturas, pedidos cuando se abre una sección.
+const cacheVideos = new Map(); // sección -> { hasta, datos }
+async function seccionVideos(clave) {
+  const guardada = cacheVideos.get(clave);
+  if (guardada && guardada.hasta > Date.now()) return guardada.datos;
+  const videos = [], secciones = [];
+  let nombre = clave;
+  for (let offset = 0; offset < 3000; offset += 100) {
+    const r = await fetch(`https://b.jw-cdn.org/apis/mediator/v1/categories/S/${clave}?detailed=1&clientType=www&limit=100&offset=${offset}`, { signal: AbortSignal.timeout(15000) });
+    if (!r.ok) throw new Error('jw.org respondió ' + r.status);
+    const j = await r.json();
+    const c = j.category || {};
+    nombre = c.name || nombre;
+    if (!offset) (c.subcategories || []).forEach((s) => secciones.push({ clave: s.key, nombre: s.name || s.key }));
+    const media = c.media || [];
+    media.forEach((v) => {
+      if (v.type === 'audio') return;
+      const img = v.images || {};
+      const foto = img.lss || img.wss || img.lsr || img.pnr || img.sqr || {};
+      videos.push({
+        lank: v.languageAgnosticNaturalKey, titulo: v.title, fecha: v.firstPublished || '',
+        segundos: v.duration || 0, duracion: v.durationFormattedMinSec || '', foto: foto.md || foto.lg || foto.sm || '',
+      });
+    });
+    if (!media.length || offset + media.length >= (j.pagination?.totalCount || 0)) break;
+  }
+  const datos = { nombre, secciones, videos };
+  cacheVideos.set(clave, { hasta: Date.now() + 3600000, datos });
+  return datos;
+}
+
+// Todos los vídeos de una sección y de sus subsecciones, sin repetidos
+async function todosLosVideos(clave) {
+  const vistos = new Set(), videos = new Map();
+  let cola = [clave], fallos = 0, nombre = '';
+  while (cola.length && vistos.size < 300) {
+    const lote = cola.splice(0, 4).filter((k) => !vistos.has(k));
+    lote.forEach((k) => vistos.add(k));
+    const res = await Promise.allSettled(lote.map(seccionVideos));
+    res.forEach((x, i) => {
+      if (x.status === 'rejected') { fallos++; return; }
+      if (lote[i] === clave) nombre = x.value.nombre;
+      x.value.videos.forEach((v) => videos.set(v.lank, v));
+      cola.push(...x.value.secciones.map((s) => s.clave));
+    });
+  }
+  return { nombre, secciones: [], videos: [...videos.values()], fallos: fallos + (cola.length ? 1 : 0) };
+}
+
+app.get('/api/videos', async (req, res) => {
+  const clave = String(req.query.cat || 'VideoOnDemand');
+  if (!/^[\w-]{2,80}$/.test(clave)) return res.status(400).json({ error: 'Sección no válida.' });
+  try {
+    const d = req.query.todos === '1' ? await todosLosVideos(clave) : await seccionVideos(clave);
+    if (req.query.todos === '1' && !d.videos.length) throw new Error('sin vídeos');
+    res.json(d);
+  } catch (e) {
+    console.warn('Vídeos:', e.message);
+    res.status(502).json({ error: 'No se pudo consultar jw.org. Inténtalo de nuevo.' });
+  }
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
 ensure().catch(e => console.error('No se pudo preparar la base de datos:', e.message));
 app.listen(PORT, () => console.log('Escuchando en el puerto ' + PORT));

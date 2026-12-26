@@ -16,12 +16,16 @@
     .vd div{display:flex;gap:8px;align-items:center;margin-top:auto;padding:10px 12px}
     .vd.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
     #vpanel{position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:20;max-height:65vh;overflow:auto;overscroll-behavior:contain;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 14px 14px;margin-bottom:14px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
-    .vp-b{position:sticky;top:0;z-index:1;background:var(--card);padding:12px 0 8px;display:flex;gap:8px;align-items:center}
+    .vp-b{flex-wrap:wrap;position:sticky;top:0;z-index:1;background:var(--card);padding:12px 0 8px;display:flex;gap:8px;align-items:center}
+    .vd-c.abierto.sin-menu>.vd-l{display:none}
+    .vd-c.abierto.sin-menu>#vpanel{max-height:calc(100vh - 24px)}
     @media (min-width:860px){
       .vd-c.abierto{display:grid;grid-template-columns:280px minmax(0,1fr);gap:18px;align-items:start}
       .vd-c.abierto>.vd-l{grid-column:1;grid-row:1}
       .vd-c.abierto>#vpanel{grid-column:2;grid-row:1;max-height:calc(100vh - 24px);margin:0}
       .vd-c.abierto .vd-g{grid-template-columns:1fr}
+      .vd-c.abierto.sin-menu{grid-template-columns:minmax(0,1fr)}
+      .vd-c.abierto.sin-menu>#vpanel{grid-column:1}
     }
   </style>
   <div class="hero"><h1>Vídeos</h1><p>Explora los vídeos de jw.org y abre su transcripción.</p></div>
@@ -33,7 +37,7 @@
   </div>
   <div class="vd-c" id="vcuerpo">
     <div id="vpanel" hidden>
-      <div class="vp-b"><button class="ghost" type="button" data-atras><b>← Atrás</b></button><button class="ghost" type="button" data-cerrar>Cerrar texto</button></div>
+      <div class="vp-b"><button class="ghost" type="button" data-atras><b>← Atrás</b></button><button class="ghost" type="button" data-cerrar>Cerrar texto</button><button class="ghost" type="button" data-menu>Ocultar menú</button></div>
       <p id="vpest" aria-live="polite"></p>
     </div>
     <div class="vd-l">
@@ -156,6 +160,10 @@
     else if ('todos' in d) { avanzar(); cargar(true); }
     else if ('otra' in d) cargar(todos);
     else if (b.id === 'vmas') { visibles += 60; pintarLista(); }
+    else if ('menu' in d) {
+      b.textContent = q('#vcuerpo').classList.toggle('sin-menu') ? 'Mostrar menú' : 'Ocultar menú';
+      verPanel();
+    }
     else if ('cerrar' in d) { avanzar(); abierto = null; pintarPanel(); }
     else if (d.texto) {
       if (abierto?.lank === d.texto && !abierto.error) return verPanel();

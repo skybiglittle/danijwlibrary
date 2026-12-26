@@ -66,6 +66,7 @@
     if (!r.ok) throw new Error(j.error || 'No se pudo obtener.');
     return j;
   }
+  let propia = null; // lo último abierto desde esta pestaña
   function ver(j) {
     titulo = j.titulo;
     parrafos = leer(j.vtt);
@@ -95,6 +96,7 @@
     if (!urls.length) { q('#test').textContent = 'Pega al menos un enlace.'; return; }
     q('#tgo').disabled = true;
     q('#tres').hidden = true;
+    propia = null;
     q('#tlista').innerHTML = '';
     lista = [];
     let nombre = '', hechos = 0;
@@ -116,15 +118,12 @@
     }
     q('#test').textContent = lista.length ? '' : 'No hay vídeos en esa sección.';
     q('#tgo').disabled = false;
-    if (lista.length === 1 && lista[0].datos) ver(lista[0].datos);
+    if (lista.length === 1 && lista[0].datos) ver((propia = lista[0].datos));
   }
   q('#tgo').onclick = sacar;
-  // lo usa la pestaña Vídeos
-  window.verTranscripcion = (enlace) => {
-    if (q('#tgo').disabled) return;
-    q('#turl').value = enlace;
-    sacar();
-  };
+  // lo usa la pestaña Vídeos, que comparte la caja del texto
+  window.pintarTranscripcion = ver;
+  window.restaurarTranscripcion = () => { if (propia) ver(propia); else q('#tres').hidden = true; };
   // al pegar un enlace se busca solo, sin darle al botón
   q('#turl').addEventListener('paste', () => setTimeout(() => {
     if (!q('#tgo').disabled && /https?:\/\/[^\s]*jw\.org\//.test(q('#turl').value)) sacar();
@@ -141,7 +140,7 @@
     const v = lista[b.dataset.ver];
     b.disabled = true;
     q('#test').textContent = '';
-    try { ver((v.datos = v.datos || await pedir('/api/transcripcion', v.enlace))); }
+    try { ver((propia = v.datos = v.datos || await pedir('/api/transcripcion', v.enlace))); }
     catch (x) { b.insertAdjacentHTML('afterend', `<small>${esc(x.message)}</small>`); }
     b.disabled = false;
   };

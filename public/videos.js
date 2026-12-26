@@ -14,6 +14,15 @@
     .vd small{margin:0 12px;color:var(--mute)}
     .vd a{color:var(--accent)}
     .vd div{display:flex;gap:8px;align-items:center;margin-top:auto;padding:10px 12px}
+    .vd.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+    #vpanel{position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:20;max-height:65vh;overflow:auto;overscroll-behavior:contain;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 14px 14px;margin-bottom:14px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+    .vp-b{position:sticky;top:0;z-index:1;background:var(--card);padding:12px 0 8px;display:flex;gap:8px;align-items:center}
+    @media (min-width:860px){
+      .vd-c.abierto{display:grid;grid-template-columns:280px minmax(0,1fr);gap:18px;align-items:start}
+      .vd-c.abierto>.vd-l{grid-column:1;grid-row:1}
+      .vd-c.abierto>#vpanel{grid-column:2;grid-row:1;max-height:calc(100vh - 24px);margin:0}
+      .vd-c.abierto .vd-g{grid-template-columns:1fr}
+    }
   </style>
   <div class="hero"><h1>Vídeos</h1><p>Explora los vídeos de jw.org y abre su transcripción.</p></div>
   <div class="vd-f" id="vruta"></div>
@@ -22,9 +31,17 @@
     <input id="vbus" type="search" placeholder="Buscar por título" aria-label="Buscar por título">
     <select id="vord" aria-label="Ordenar"><option value="nuevo">Más recientes</option><option value="viejo">Más antiguos</option><option value="titulo">Título (A-Z)</option><option value="corto">Más cortos</option><option value="largo">Más largos</option></select>
   </div>
-  <p id="vest" aria-live="polite"></p>
-  <div class="vd-g" id="vlista"></div>
-  <p><button class="ghost" type="button" id="vmas" hidden>Mostrar más</button></p>`;
+  <div class="vd-c" id="vcuerpo">
+    <div id="vpanel" hidden>
+      <div class="vp-b"><button class="ghost" type="button" data-atras><b>← Atrás</b></button><button class="ghost" type="button" data-cerrar>Cerrar texto</button></div>
+      <p id="vpest" aria-live="polite"></p>
+    </div>
+    <div class="vd-l">
+      <p id="vest" aria-live="polite"></p>
+      <div class="vd-g" id="vlista"></div>
+      <p><button class="ghost" type="button" id="vmas" hidden>Mostrar más</button></p>
+    </div>
+  </div>`;
 
   const inicio = { clave: 'VideoOnDemand', nombre: 'Todas las secciones' };
   let ruta = [inicio], datos = null, visibles = 60, pedido = 0, todos = false;
@@ -39,7 +56,7 @@
   // Navegación: cada paso se guarda para que "Atrás" (el de la app o el del móvil) deje todo como estaba
   let pila = [];
   const avanzar = () => {
-    pila.push({ ruta: [...ruta], todos, datos, visibles, busca: q('#vbus').value, y: window.scrollY });
+    pila.push({ abierto, ruta: [...ruta], todos, datos, visibles, busca: q('#vbus').value, y: window.scrollY });
     history.pushState({ vd: pila.length }, '');
   };
   const enlace = (v) => `https://www.jw.org/finder?srcid=share&wtlocale=S&lank=${encodeURIComponent(v.lank)}`;
@@ -49,12 +66,48 @@
     const busco = limpio(q('#vbus').value.trim());
     const lista = datos.videos.filter((v) => limpio(v.titulo).includes(busco)).sort(orden[q('#vord').value]);
     q('#vfil').hidden = !datos.videos.length;
-    q('#vlista').innerHTML = lista.slice(0, visibles).map((v) => `<article class="vd">
+    q('#vlista').innerHTML = lista.slice(0, visibles).map((v) => `<article class="vd${abierto?.lank === v.lank ? ' on' : ''}" data-lank="${esc(v.lank)}">
       ${v.foto ? `<img src="${esc(v.foto)}" alt="" loading="lazy">` : '<span class="sin"></span>'}
       <h3>${esc(v.titulo)}</h3><small>${[fecha(v.fecha), esc(v.duracion)].filter(Boolean).join(' · ')}</small>
       <div><button class="ghost" type="button" data-texto="${esc(v.lank)}">Ver texto</button><a href="${esc(enlace(v))}" target="_blank" rel="noopener">Ver vídeo</a></div></article>`).join('');
     q('#vmas').hidden = lista.length <= visibles;
     q('#vest').textContent = (datos.videos.length ? `${lista.length} vídeos` : '') + (datos.fallos ? ' · Faltan algunas secciones: vuelve a intentarlo.' : '');
+  }
+
+  // Texto abierto, sin salir de Vídeos
+  let abierto = null; // { lank, datos?, error? }
+  function pintarPanel() {
+    const tres = q('#tres');
+    q('#vpanel').hidden = !abierto;
+    q('#vcuerpo').classList.toggle('abierto', !!abierto);
+    q('#vlista').querySelectorAll('.vd').forEach((x) => x.classList.toggle('on', x.dataset.lank === abierto?.lank));
+    if (abierto?.datos) {
+      q('#vpanel').append(tres);
+      window.pintarTranscripcion(abierto.datos);
+      q('#vpest').textContent = '';
+    } else {
+      tres.hidden = true;
+      q('#vpest').textContent = abierto ? abierto.error || 'Cargando el texto…' : '';
+    }
+    q('#vpanel').scrollTop = 0;
+  }
+  const verPanel = () => q('#vcuerpo').scrollIntoView();
+
+  async function abrirTexto(lank) {
+    const este = (abierto = { lank });
+    pintarPanel();
+    verPanel();
+    try {
+      const r = await fetch('/api/transcripcion?url=' + encodeURIComponent(enlace({ lank })));
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'No se pudo obtener el texto.');
+      este.datos = j;
+    } catch (e) {
+      este.error = e.message + ' Pulsa otra vez “Ver texto” para reintentar.';
+    }
+    if (abierto !== este || getComputedStyle(sec).display === 'none') return;
+    pintarPanel();
+    verPanel();
   }
 
   function pintarRuta() {
@@ -103,25 +156,24 @@
     else if ('todos' in d) { avanzar(); cargar(true); }
     else if ('otra' in d) cargar(todos);
     else if (b.id === 'vmas') { visibles += 60; pintarLista(); }
+    else if ('cerrar' in d) { avanzar(); abierto = null; pintarPanel(); }
     else if (d.texto) {
+      if (abierto?.lank === d.texto && !abierto.error) return verPanel();
       avanzar();
-      q('.sw button[data-s="trans"]').click();
-      volver.hidden = false;
-      window.scrollTo(0, 0);
-      window.verTranscripcion(enlace({ lank: d.texto }));
+      abrirTexto(d.texto);
     }
   });
   q('#vbus').oninput = q('#vord').onchange = () => { visibles = 60; pintarLista(); };
 
-  const volver = document.createElement('button');
-  volver.type = 'button';
-  volver.className = 'ghost';
-  volver.textContent = '← Volver a vídeos';
-  volver.hidden = true;
-  // fijo arriba: al abrir el texto la página baja sola y el botón tiene que seguir a la vista
-  volver.style.cssText = 'position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:20;margin-top:12px;background:var(--card);box-shadow:0 2px 8px rgba(0,0,0,.2)';
-  volver.onclick = () => history.back();
-  q('#trans').prepend(volver);
+  // la caja del texto se comparte con la pestaña Transcripciones: va a la que esté a la vista
+  q('.sw').addEventListener('click', (e) => {
+    const s = e.target.closest('button')?.dataset.s;
+    if (s === 'videos' && abierto) pintarPanel();
+    else if (s === 'trans' && q('#vpanel').contains(q('#tres'))) {
+      q('#trans').append(q('#tres'));
+      window.restaurarTranscripcion();
+    }
+  });
 
   window.addEventListener('popstate', (e) => {
     const n = e.state?.vd || 0;
@@ -129,9 +181,10 @@
     const paso = pila[n];
     pila.length = n;
     pedido++;
-    ({ ruta, todos, datos, visibles } = paso);
-    volver.hidden = true;
+    ({ abierto, ruta, todos, datos, visibles } = paso);
     q('.sw button[data-s="videos"]').click();
+    pintarPanel();
+    if (abierto && !abierto.datos) abrirTexto(abierto.lank);
     if (!datos) return cargar(todos);
     q('#vbus').value = paso.busca;
     pintarRuta();

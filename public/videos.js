@@ -27,6 +27,12 @@
       .vd-c.abierto.sin-menu{grid-template-columns:minmax(0,1fr)}
       .vd-c.abierto.sin-menu>#vpanel{grid-column:1}
     }
+    @media (max-width:859px){
+      #vpanel{position:fixed;inset:0;z-index:1000;max-height:none;margin:0;border:0;border-radius:0;padding:0 14px calc(env(safe-area-inset-bottom,0px) + 14px)}
+      .vp-b{padding-top:calc(env(safe-area-inset-top,0px) + 12px)!important}
+      .vp-b [data-menu]{display:none}
+      .vd-c.abierto.sin-menu>.vd-l{display:block}
+    }
   </style>
   <div class="hero"><h1>Vídeos</h1><p>Explora los vídeos de jw.org y abre su transcripción.</p></div>
   <div class="vd-f" id="vruta"></div>
@@ -80,6 +86,7 @@
 
   // Texto abierto, sin salir de Vídeos
   let abierto = null; // { lank, datos?, error? }
+  let alturaLista = 0;
   function pintarPanel() {
     const tres = q('#tres');
     q('#vpanel').hidden = !abierto;
@@ -95,12 +102,18 @@
     }
     q('#vpanel').scrollTop = 0;
   }
-  const verPanel = () => q('#vcuerpo').scrollIntoView();
+  // Al abrir o cerrar el texto, la tarjeta se queda a la misma altura de la pantalla
+  function sinMoverse(lank, cambio) {
+    const carta = () => [...q('#vlista').querySelectorAll('.vd')].find((x) => x.dataset.lank === lank);
+    const antes = carta()?.getBoundingClientRect().top;
+    cambio();
+    const despues = carta()?.getBoundingClientRect().top;
+    if (antes !== undefined && despues) window.scrollBy({ top: despues - antes, behavior: 'instant' });
+  }
 
   async function abrirTexto(lank) {
     const este = (abierto = { lank });
-    pintarPanel();
-    verPanel();
+    sinMoverse(lank, pintarPanel);
     try {
       const r = await fetch('/api/transcripcion?url=' + encodeURIComponent(enlace({ lank })));
       const j = await r.json().catch(() => ({}));
@@ -110,8 +123,7 @@
       este.error = e.message + ' Pulsa otra vez “Ver texto” para reintentar.';
     }
     if (abierto !== este || getComputedStyle(sec).display === 'none') return;
-    pintarPanel();
-    verPanel();
+    sinMoverse(lank, pintarPanel);
   }
 
   function pintarRuta() {
@@ -161,12 +173,16 @@
     else if ('otra' in d) cargar(todos);
     else if (b.id === 'vmas') { visibles += 60; pintarLista(); }
     else if ('menu' in d) {
-      b.textContent = q('#vcuerpo').classList.toggle('sin-menu') ? 'Mostrar menú' : 'Ocultar menú';
-      verPanel();
+      const oculto = !q('#vcuerpo').classList.contains('sin-menu');
+      if (oculto) alturaLista = window.scrollY;
+      q('#vcuerpo').classList.toggle('sin-menu', oculto);
+      b.textContent = oculto ? 'Mostrar menú' : 'Ocultar menú';
+      if (oculto) q('#vcuerpo').scrollIntoView();
+      else window.scrollTo(0, alturaLista);
     }
-    else if ('cerrar' in d) { avanzar(); abierto = null; pintarPanel(); }
+    else if ('cerrar' in d) { avanzar(); sinMoverse(abierto?.lank, () => { abierto = null; pintarPanel(); }); }
     else if (d.texto) {
-      if (abierto?.lank === d.texto && !abierto.error) return verPanel();
+      if (abierto?.lank === d.texto && !abierto.error) return;
       avanzar();
       abrirTexto(d.texto);
     }

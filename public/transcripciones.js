@@ -77,7 +77,7 @@
       .map((x) => `<a class="chip" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.etiqueta)}</a>`).join('');
     q('#tres').hidden = false;
     pintar();
-    q('#tres').scrollIntoView();
+    if (!q('#tres').closest('#vpanel')) q('#tres').scrollIntoView(); // en Vídeos la página no se mueve
   }
 
   let lista = []; // { titulo, enlace, datos?, error? } o { titulo, url } si es una subsección

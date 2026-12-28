@@ -36,6 +36,7 @@ app.use((req, res, next) => {
 });
 
 const SCHEMA = `
+create table if not exists info_edits (id int primary key, body text);
 create table if not exists meta   (key text primary key, value jsonb not null);
 create table if not exists media  (id serial primary key, mime text not null, name text, data bytea not null);
 create table if not exists backups (id int primary key default 1, name text not null, size int, uploaded timestamptz default now(), data bytea not null);
@@ -461,6 +462,23 @@ app.get('/api/videos', async (req, res) => {
     console.warn('Vídeos:', e.message);
     res.status(502).json({ error: 'No se pudo consultar jw.org. Inténtalo de nuevo.' });
   }
+});
+
+// Apartado Información: solo se guardan los textos que cambies (body null = borrado).
+app.get('/api/info', async (req, res) => {
+  try { await ensure(); res.set('Cache-Control', 'no-store').json((await pool.query('select id, body from info_edits')).rows); }
+  catch (e) { console.error(e); res.status(500).json({ error: 'No se pudieron leer tus cambios.' }); }
+});
+app.post('/api/info', express.json({ limit: '2mb' }), async (req, res) => {
+  const { id, body, reset } = req.body || {};
+  if (!Number.isInteger(id) || id < 0 || id > 100000 || !(body === null || body === undefined || typeof body === 'string'))
+    return res.status(400).json({ error: 'Datos no válidos.' });
+  try {
+    await ensure();
+    if (reset) await pool.query('delete from info_edits where id=$1', [id]);
+    else await pool.query('insert into info_edits values($1,$2) on conflict (id) do update set body=excluded.body', [id, body]);
+    res.json({ ok: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: 'No se pudo guardar.' }); }
 });
 
 app.use(express.static(path.join(__dirname, 'public')));

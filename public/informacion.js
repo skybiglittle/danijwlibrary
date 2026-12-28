@@ -11,6 +11,8 @@
     #info [hidden]{display:none!important}
     #info input[type=search]{width:100%;box-sizing:border-box;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 16px}
     #info .it{display:block;width:100%;text-align:left;font:inherit;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);padding:12px 4px;cursor:pointer}
+    #info .row{display:flex;gap:8px;align-items:center}
+    #info .row .it{flex:1;min-width:0}
     #info button.b{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;min-width:40px;min-height:40px;padding:4px 10px;cursor:pointer}
     #info .tb{display:flex;gap:6px;flex-wrap:wrap;align-items:center;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:8px 0}
     #info .col{width:34px;min-width:34px!important}
@@ -92,7 +94,7 @@
   function list() {
     const s = norm(q('#isearch').value.trim()), del = q('#idel').checked;
     const found = data.map((_, i) => i).filter((i) => gone(i) === del && (!s || norm(data[i][0] + ' ' + plain(html(i) || '')).includes(s)));
-    q('#iitems').innerHTML = found.slice(0, shown).map((i) => `<button class="it" data-i="${i}">${esc(data[i][0])}</button>`).join('') || '<p class="empty">No hay textos aquí.</p>';
+    q('#iitems').innerHTML = found.slice(0, shown).map((i) => `<div class="row"><button class="it" data-i="${i}">${esc(data[i][0])}</button>${del ? '' : `<button class="b" data-x="${i}" aria-label="Borrar este texto">🗑</button>`}</div>`).join('') || '<p class="empty">No hay textos aquí.</p>';
     q('#imore').hidden = found.length <= shown;
     q('#ist').textContent = `${found.length} textos`;
   }
@@ -170,6 +172,12 @@
   art.addEventListener('drop', (e) => e.preventDefault());
   art.addEventListener('input', changed);
   q('#iitems').addEventListener('click', (e) => {
+    const x = e.target.closest('[data-x]');
+    if (x) {
+      const n = +x.dataset.x;
+      if (confirm(`¿Borrar «${data[n][0]}»? Podrás recuperarlo desde «Ver borrados».`)) { flush(); edits.set(n, null); send({ id: n, body: null }); list(); }
+      return;
+    }
     const b = e.target.closest('.it'); if (!b) return;
     const i = +b.dataset.i;
     if (gone(i)) { if (!confirm('¿Recuperar este texto?')) return; edits.delete(i); send({ id: i, reset: true }); list(); }

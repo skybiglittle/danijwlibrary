@@ -4,6 +4,8 @@
   const q = (s) => sec.querySelector(s);
   const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
   const COLORS = [['Amarillo', '#FFE066'], ['Verde', '#B5E48C'], ['Azul', '#A9D6F5'], ['Rosa', '#F7B8D0'], ['Naranja', '#FFC38A']];
+  const PER = 25;
+  let paged = store('infoVista') !== 'mas', page = 0, pages = 1;
   let data, edits, cur = -1, shown = 60, range = null, undo = [], timer, pending = null, chain = Promise.resolve(), loading;
   let size = +store('infoSize') || 18, serif = store('infoSerif') !== 'no';
 
@@ -11,6 +13,10 @@
     #info [hidden]{display:none!important}
     #info input[type=search]{width:100%;box-sizing:border-box;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 16px}
     #info .it{display:block;width:100%;text-align:left;font:inherit;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);padding:12px 4px;cursor:pointer}
+    #info .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+    #info #inum{width:130px;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+    #info button.b[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on)}
+    #info button.b:disabled{opacity:.4;cursor:default}
     #info .row{display:flex;gap:8px;align-items:center}
     #info .row .it{flex:1;min-width:0}
     #info button.b{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;min-width:40px;min-height:40px;padding:4px 10px;cursor:pointer}
@@ -28,7 +34,11 @@
   <div id="ilist">
     <input type="search" id="isearch" placeholder="Buscar en títulos y textos" aria-label="Buscar">
     <p><label><input type="checkbox" id="idel"> Ver borrados</label> <button class="b" id="iexp">Descargar mi TXT</button></p>
+    <form id="igo" class="bar" novalidate><input type="number" id="inum" min="1" inputmode="numeric" placeholder="Número" aria-label="Número del discurso"><button class="b">Ir</button></form>
+    <div class="bar"><button class="b" data-v="pag">Por páginas</button><button class="b" data-v="mas">Ver más</button></div>
+    <p id="imsg" role="alert"></p>
     <div id="iitems"></div><button class="b" id="imore">Ver más</button>
+    <nav class="bar" id="ipager" aria-label="Páginas"><button class="b" data-p="-1">‹ Anterior</button><span id="ipag"></span><button class="b" data-p="1">Siguiente ›</button></nav>
   </div>
   <div id="iread" hidden>
     <div class="tb" role="toolbar" aria-label="Edición">
@@ -94,8 +104,16 @@
   function list() {
     const s = norm(q('#isearch').value.trim()), del = q('#idel').checked;
     const found = data.map((_, i) => i).filter((i) => gone(i) === del && (!s || norm(data[i][0] + ' ' + plain(html(i) || '')).includes(s)));
-    q('#iitems').innerHTML = found.slice(0, shown).map((i) => `<div class="row"><button class="it" data-i="${i}">${esc(data[i][0])}</button>${del ? '' : `<button class="b" data-x="${i}" aria-label="Borrar este texto">🗑</button>`}</div>`).join('') || '<p class="empty">No hay textos aquí.</p>';
-    q('#imore').hidden = found.length <= shown;
+    pages = Math.max(1, Math.ceil(found.length / PER));
+    page = Math.min(page, pages - 1);
+    q('#iitems').innerHTML = (paged ? found.slice(page * PER, (page + 1) * PER) : found.slice(0, shown)).map((i) => `<div class="row"><button class="it" data-i="${i}">${i + 1}. ${esc(data[i][0])}</button>${del ? '' : `<button class="b" data-x="${i}" aria-label="Borrar este texto">🗑</button>`}</div>`).join('') || '<p class="empty">No hay textos aquí.</p>';
+    q('#imore').hidden = paged || found.length <= shown;
+    q('#ipager').hidden = !paged || pages < 2;
+    q('#ipag').textContent = `Página ${page + 1} de ${pages}`;
+    q('[data-p="-1"]').disabled = page === 0;
+    q('[data-p="1"]').disabled = page === pages - 1;
+    sec.querySelectorAll('[data-v]').forEach((b) => b.setAttribute('aria-pressed', (b.dataset.v === 'pag') === paged));
+    q('#inum').max = data.length;
     q('#ist').textContent = `${found.length} textos`;
   }
   function look() {
@@ -105,7 +123,7 @@
   function open(i) {
     flush(); cur = i; undo = []; range = null;
     q('#ilist').hidden = true; q('#iread').hidden = false;
-    q('#ititle').textContent = data[i][0];
+    q('#ititle').textContent = `${i + 1}. ${data[i][0]}`;
     art.innerHTML = html(i) || ''; look(); window.scrollTo(0, 0);
   }
   function back() { flush(); cur = -1; q('#iread').hidden = true; q('#ilist').hidden = false; list(); }
@@ -183,8 +201,24 @@
     if (gone(i)) { if (!confirm('¿Recuperar este texto?')) return; edits.delete(i); send({ id: i, reset: true }); list(); }
     else open(i);
   });
-  let st; q('#isearch').addEventListener('input', () => { clearTimeout(st); st = setTimeout(() => { shown = 60; list(); }, 350); });
-  q('#idel').addEventListener('change', () => { shown = 60; list(); });
+  let st; q('#isearch').addEventListener('input', () => { clearTimeout(st); st = setTimeout(() => { shown = 60; page = 0; list(); }, 350); });
+  q('#idel').addEventListener('change', () => { shown = 60; page = 0; list(); });
+  q('#igo').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!data) return;
+    const n = +q('#inum').value;
+    const msg = !Number.isInteger(n) || n < 1 || n > data.length ? `Escribe un número del 1 al ${data.length}.`
+      : gone(n - 1) ? `El ${n} está borrado. Recupéralo desde «Ver borrados».` : '';
+    q('#imsg').textContent = msg;
+    if (!msg) open(n - 1);
+  });
+  sec.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => {
+    paged = b.dataset.v === 'pag'; store('infoVista', b.dataset.v); page = 0; shown = 60; if (data) list();
+  }));
+  q('#ipager').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-p]'); if (!b) return;
+    page += +b.dataset.p; list(); q('#ilist').scrollIntoView();
+  });
   q('#imore').addEventListener('click', () => { shown += 60; list(); });
   q('#iexp').addEventListener('click', () => {
     const txt = data.map((d, i) => (gone(i) ? '' : `===== ${d[0]} =====\n\n${plain(html(i))}\n\n\n`)).join('');

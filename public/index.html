@@ -88,6 +88,7 @@ dialog img{max-width:94vw;max-height:90vh;border-radius:10px;display:block}
 /* conmutador y lectura */
 .sw{display:flex;gap:6px;padding:14px 0 0;flex-wrap:wrap}
 .sw button{background:none;border:1px solid var(--line);border-radius:999px;padding:8px 18px;font-weight:500;color:var(--mute)}
+.sw .yo{border:1px solid var(--line);border-radius:999px;padding:8px 18px;font-weight:500;color:var(--mute);text-decoration:none}
 .sw button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--on)}
 #lect,#busc,#trans,#videos{display:none;padding-bottom:80px}
 .tr-f{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
@@ -276,7 +277,7 @@ window.finCarga=()=>setTimeout(()=>{clearInterval(t);c.classList.add('fuera');se
 })();
 </script>
 <main class="wrap">
-<div class="sw" role="tablist" aria-label="Sección"><button role="tab" data-s="cuaderno" aria-selected="true">Cuaderno</button><button role="tab" data-s="lectura" aria-selected="false">Lectura de la Biblia</button><button role="tab" data-s="textos" aria-selected="false">Buscador de textos</button><button role="tab" data-s="trans" aria-selected="false">Transcripciones</button><button role="tab" data-s="videos" aria-selected="false">Vídeos</button><button role="tab" data-s="info" aria-selected="false">Información</button></div>
+<div class="sw" role="tablist" aria-label="Sección"><button role="tab" data-s="cuaderno" aria-selected="true">Cuaderno</button><button role="tab" data-s="lectura" aria-selected="false">Lectura de la Biblia</button><button role="tab" data-s="textos" aria-selected="false">Buscador de textos</button><button role="tab" data-s="trans" aria-selected="false">Transcripciones</button><button role="tab" data-s="videos" aria-selected="false">Vídeos</button><button role="tab" data-s="info" aria-selected="false">Información</button><a class="yo" href="/yo.html">Yo</a></div>
 <section id="intro">
   <h1>Tu cuaderno de JW Library</h1>
   <p>Importa tu copia de seguridad una vez y tus notas, subrayados e imágenes quedarán guardados aquí.</p>
@@ -709,7 +710,7 @@ b.onclick=()=>scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduc
 </script>
 <style>
 @media (max-width:700px){
-.sw{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;grid-template-columns:repeat(6,1fr);gap:2px;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line)}
+.sw{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line)}
 .sw button{font-size:0;padding:6px 0;border:0;border-radius:12px;min-width:0}
 .sw button::before{display:block;font-size:1.25rem;line-height:1.4}
 .sw button::after{display:block;font-size:.66rem}
@@ -719,6 +720,7 @@ b.onclick=()=>scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduc
 .sw [data-s=trans]::before{content:"📝"}.sw [data-s=trans]::after{content:"Transcr."}
 .sw [data-s=videos]::before{content:"🎬"}.sw [data-s=videos]::after{content:"Vídeos"}
 .sw [data-s=info]::before{content:"ℹ️"}.sw [data-s=info]::after{content:"Info"}
+.sw .yo{font-size:.66rem;border:0;padding:6px 0;text-align:center}.sw .yo::before{content:"⭐";display:block;font-size:1.25rem;line-height:1.4}
 body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 body #info .tb{bottom:calc(66px + env(safe-area-inset-bottom,0px));padding-bottom:8px}
 #arriba{bottom:calc(84px + env(safe-area-inset-bottom,0px))}

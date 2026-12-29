@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Yo</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#B4532A">
+<style>
+:root{color-scheme:light;--bg:#FAF5EF;--ink:#2B211C;--mute:#7A6A60;--card:#fff;--line:#E8DCD0;--ac:#B4532A;--on:#fff}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1B1512;--ink:#F1E8E1;--mute:#AD9C91;--card:#27201C;--line:#3D322B;--ac:#F0976B;--on:#22120A}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 system-ui,sans-serif}
+main{max-width:680px;margin:auto;padding:20px 16px 80px}a{color:var(--ac)}h1{margin:8px 0 14px;font-size:2rem}
+input,textarea{width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 16px}
+button.p,button[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:var(--on)}
+#tags{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 14px}
+article,form{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px;overflow-wrap:anywhere}
+form input,form textarea{background:var(--bg)}h3{margin:0}.t{white-space:pre-wrap;margin:6px 0}
+small{display:inline-block;margin:0 6px 6px 0;color:var(--mute)}#err{color:var(--ac)}[hidden]{display:none}
+</style></head><body><main>
+<a href="/">‹ Cuaderno</a>
+<h1>Yo</h1>
+<button class="p" id="nuevo" type="button">+ Añadir algo que me gusta</button>
+<p id="err" role="alert"></p>
+<form id="f" hidden>
+<input name="titulo" placeholder="Título" aria-label="Título" maxlength="200" required>
+<textarea name="texto" rows="4" placeholder="Por qué me gusta, qué quiero recordar…" aria-label="Texto"></textarea>
+<input name="enlace" type="url" placeholder="Enlace (opcional)" aria-label="Enlace">
+<input name="etiquetas" placeholder="Etiquetas separadas por comas" aria-label="Etiquetas">
+<button class="p">Guardar</button> <button type="button" id="no">Cancelar</button>
+</form>
+<input type="search" id="q" placeholder="Buscar" aria-label="Buscar">
+<div id="tags"></div><div id="lista">Cargando…</div>
+</main><script>
+const $=s=>document.querySelector(s),f=$('#f');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let D=[],tag='',id=0;
+async function api(url,op){
+  const r=await fetch(url,op),j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||'El servidor respondió '+r.status);
+  return j;
+}
+function pinta(){
+  const tags=[...new Set(D.flatMap(x=>x.etiquetas))].sort((a,b)=>a.localeCompare(b,'es'));
+  if(!tags.includes(tag))tag='';
+  $('#tags').innerHTML=tags.map(t=>`<button type="button" data-t="${esc(t)}" aria-pressed="${t===tag}">${esc(t)}</button>`).join('');
+  const s=$('#q').value.toLowerCase();
+  const r=D.filter(x=>(!tag||x.etiquetas.includes(tag))&&[x.titulo,x.texto,...x.etiquetas].join(' ').toLowerCase().includes(s));
+  $('#lista').innerHTML=r.map(x=>`<article><h3>${esc(x.titulo)}</h3><p class="t">${esc(x.texto)}</p>${/^https?:\/\//i.test(x.enlace)?`<p><a href="${esc(x.enlace)}" target="_blank" rel="noopener">Abrir enlace</a></p>`:''}
+    <div>${x.etiquetas.map(t=>`<small>#${esc(t)}</small>`).join('')}</div><button type="button" data-e="${x.id}">Editar</button> <button type="button" data-b="${x.id}">Borrar</button></article>`).join('')||(D.length?'No hay nada con ese filtro.':'Todavía no hay nada. Añade lo primero que te guste.');
+}
+async function carga(){
+  try{D=await api('/api/yo');pinta()}catch(e){$('#lista').textContent='';$('#err').textContent='No se pudo cargar: '+e.message}
+}
+function abre(x){
+  id=x?x.id:0;f.reset();f.hidden=false;
+  if(x){for(const k of ['titulo','texto','enlace'])f[k].value=x[k];f.etiquetas.value=x.etiquetas.join(', ')}
+  f.titulo.focus();scrollTo(0,0);
+}
+$('#nuevo').onclick=()=>abre();
+$('#no').onclick=()=>f.hidden=true;
+$('#q').oninput=pinta;
+f.onsubmit=async e=>{
+  e.preventDefault();$('#err').textContent='';
+  const b={id,titulo:f.titulo.value,texto:f.texto.value,enlace:f.enlace.value,etiquetas:f.etiquetas.value.split(',')};
+  try{await api('/api/yo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});f.hidden=true;await carga()}
+  catch(e){$('#err').textContent='No se ha guardado: '+e.message}
+};
+document.onclick=async e=>{
+  const d=e.target.dataset;
+  if(d.t!==undefined){tag=tag===d.t?'':d.t;pinta()}
+  if(d.e)abre(D.find(x=>x.id==d.e));
+  if(d.b&&confirm('¿Borrar esto?')){
+    try{await api('/api/yo/'+d.b,{method:'DELETE'});await carga()}catch(e){$('#err').textContent='No se ha borrado: '+e.message}
+  }
+};
+carga();
+</script></body></html>

@@ -481,6 +481,31 @@ app.post('/api/info', express.json({ limit: '2mb' }), async (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ error: 'No se pudo guardar.' }); }
 });
 
+// Página «Yo»: tabla y etiquetas propias, separadas de las de JW.
+let yoLista;
+const yoTabla = () => (yoLista ||= pool.query(`create table if not exists yo_items (
+  id serial primary key, titulo text not null, texto text not null default '', enlace text not null default '',
+  etiquetas text[] not null default '{}', creado timestamptz not null default now())`).catch(e => { yoLista = null; throw e; }));
+const yo = fn => async (req, res) => {
+  try { await yoTabla(); await fn(req, res); }
+  catch (e) { console.error(e); res.status(500).json({ error: 'No se pudo completar. Inténtalo de nuevo.' }); }
+};
+app.get('/api/yo', yo(async (req, res) =>
+  res.set('Cache-Control', 'no-store').json((await pool.query('select * from yo_items order by creado desc, id desc')).rows)));
+app.post('/api/yo', express.json({ limit: '100kb' }), yo(async (req, res) => {
+  const b = req.body || {}, txt = (v, n) => String(v || '').trim().slice(0, n);
+  const tags = [...new Set((Array.isArray(b.etiquetas) ? b.etiquetas : []).map(t => txt(t, 40)).filter(Boolean))].slice(0, 20);
+  const v = [txt(b.titulo, 200), txt(b.texto, 20000), txt(b.enlace, 1000), tags];
+  if (!v[0]) return res.status(400).json({ error: 'Ponle un título.' });
+  if (b.id) await pool.query('update yo_items set titulo=$1, texto=$2, enlace=$3, etiquetas=$4 where id=$5', [...v, Number(b.id) || 0]);
+  else await pool.query('insert into yo_items(titulo, texto, enlace, etiquetas) values($1,$2,$3,$4)', v);
+  res.json({ ok: true });
+}));
+app.delete('/api/yo/:id', yo(async (req, res) => {
+  await pool.query('delete from yo_items where id=$1', [Number(req.params.id) || 0]);
+  res.json({ ok: true });
+}));
+
 app.use(express.static(path.join(__dirname, 'public')));
 ensure().catch(e => console.error('No se pudo preparar la base de datos:', e.message));
 app.listen(PORT, () => console.log('Escuchando en el puerto ' + PORT));

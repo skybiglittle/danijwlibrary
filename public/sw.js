@@ -1,5 +1,5 @@
-const C='cuaderno-v1';
-const BASE=['/','/yo.html','/api/yo','/api/data','/manifest.webmanifest','/icon-192.png','/movil.js','/buscador.js','/transcripciones.js','/videos.js','/progreso.js','/plan.js','/addnote.js','/copia.js','/informacion.js','/notas-extra.js'];
+const C='cuaderno-v2';
+const BASE=['/','/yo.js','/api/yo','/api/data','/manifest.webmanifest','/icon-192.png','/movil.js','/buscador.js','/transcripciones.js','/videos.js','/progreso.js','/plan.js','/addnote.js','/copia.js','/informacion.js','/notas-extra.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(BASE)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(clients.claim()));
 // Primero internet (así siempre ves lo último); sin conexión, la copia guardada.

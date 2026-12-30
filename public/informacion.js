@@ -23,6 +23,8 @@
     #info .tb{display:flex;gap:6px;flex-wrap:wrap;align-items:center;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:8px 0}
     #info .col{width:34px;min-width:34px!important}
     #info article{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;max-width:72ch;margin:0 auto;padding:18px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+    #info .nums{display:flex;gap:6px;overflow-x:auto;padding:8px 0;margin:6px 0}
+    #info .nums button{flex:0 0 auto}
     #info mark{color:#1B2B2A;border-radius:3px}
     ${COLORS.map((c, i) => `#info mark.c${i}{background:${c[1]}}`).join('')}
     @media (max-width:700px){
@@ -37,8 +39,10 @@
     <form id="igo" class="bar" novalidate><input type="number" id="inum" min="1" inputmode="numeric" placeholder="Número" aria-label="Número del discurso"><button class="b">Ir</button></form>
     <div class="bar"><button class="b" data-v="pag">Por páginas</button><button class="b" data-v="mas">Ver más</button></div>
     <p id="imsg" role="alert"></p>
+    <nav class="nums" data-n="pag" aria-label="Páginas"></nav>
     <div id="iitems"></div><button class="b" id="imore">Ver más</button>
     <nav class="bar" id="ipager" aria-label="Páginas"><button class="b" data-p="-1">‹ Anterior</button><span id="ipag"></span><button class="b" data-p="1">Siguiente ›</button></nav>
+    <nav class="nums" data-n="pag" aria-label="Páginas"></nav>
   </div>
   <div id="iread" hidden>
     <div class="tb" role="toolbar" aria-label="Edición">
@@ -55,8 +59,10 @@
       <button class="b" data-a="prev" aria-label="Texto anterior">‹</button>
       <button class="b" data-a="next" aria-label="Texto siguiente">›</button>
     </div>
+    <nav class="nums" data-n="txt" aria-label="Textos"></nav>
     <h2 id="ititle"></h2>
     <article id="itext" contenteditable="true" spellcheck="false"></article>
+    <nav class="nums" data-n="txt" aria-label="Textos"></nav>
   </div>`;
 
   const art = q('#itext');
@@ -114,7 +120,18 @@
     q('[data-p="1"]').disabled = page === pages - 1;
     sec.querySelectorAll('[data-v]').forEach((b) => b.setAttribute('aria-pressed', (b.dataset.v === 'pag') === paged));
     q('#inum').max = data.length;
+    sec.querySelectorAll('[data-n="pag"]').forEach((n) => { n.hidden = !paged || pages < 2; });
+    nums('pag', [...Array(pages).keys()], page);
     q('#ist').textContent = `${found.length} textos`;
+  }
+  // Fila deslizable con todos los números; el actual queda centrado.
+  function nums(kind, ids, now) {
+    const h = ids.map((i) => `<button class="b" data-j="${i}" aria-pressed="${i === now}">${i + 1}</button>`).join('');
+    sec.querySelectorAll(`[data-n="${kind}"]`).forEach((n) => {
+      n.innerHTML = h;
+      const c = n.querySelector('[aria-pressed="true"]');
+      if (c) n.scrollLeft += c.getBoundingClientRect().left - n.getBoundingClientRect().left - n.clientWidth / 2 + c.offsetWidth / 2;
+    });
   }
   function look() {
     art.style.fontSize = size + 'px';
@@ -124,7 +141,8 @@
     flush(); cur = i; undo = []; range = null;
     q('#ilist').hidden = true; q('#iread').hidden = false;
     q('#ititle').textContent = `${i + 1}. ${data[i][0]}`;
-    art.innerHTML = html(i) || ''; look(); window.scrollTo(0, 0);
+    art.innerHTML = html(i) || ''; look();
+    nums('txt', data.map((_, n) => n).filter((n) => !gone(n)), i); window.scrollTo(0, 0);
   }
   function back() { flush(); cur = -1; q('#iread').hidden = true; q('#ilist').hidden = false; list(); }
 
@@ -218,6 +236,12 @@
   q('#ipager').addEventListener('click', (e) => {
     const b = e.target.closest('[data-p]'); if (!b) return;
     page += +b.dataset.p; list(); q('#ilist').scrollIntoView();
+  });
+  sec.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-j]'); if (!b) return;
+    const kind = b.closest('[data-n]').dataset.n, i = +b.dataset.j;
+    if (kind === 'txt') open(i);
+    else { page = i; list(); q('#ilist').scrollIntoView(); }
   });
   q('#imore').addEventListener('click', () => { shown += 60; list(); });
   q('#iexp').addEventListener('click', () => {

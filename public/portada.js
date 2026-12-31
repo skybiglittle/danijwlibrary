@@ -6,7 +6,38 @@
   const pill = 'position:fixed;right:10px;top:calc(8px + env(safe-area-inset-top,0px));z-index:70;font:inherit;font-size:.8rem;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer';
   document.querySelector('#carga')?.style.setProperty('display', 'none');
 
-  const B = [['Proverbios 3:5','Confiar en Jehová con todo el corazón.'],['Isaías 41:10','No hay que tener miedo: Dios está con nosotros.'],['Salmo 55:22','Puedo dejar mi carga en manos de Jehová.'],['1 Pedro 5:7','Él se interesa por mí; puedo contarle mis inquietudes.'],['Filipenses 4:6, 7','Orar en vez de angustiarme trae paz.'],['Salmo 34:18','Jehová está cerca del que tiene el corazón roto.'],['Hebreos 6:10','Dios no olvida el amor que mostramos.'],['1 Juan 3:20','Dios es más grande que nuestro corazón.'],['Proverbios 19:11','Pasar por alto una ofensa es hermoso.'],['Mateo 6:33','Primero, el Reino.'],['Mateo 11:28','Jesús ofrece descanso al cansado.'],['Isaías 40:31','Quien espera en Jehová recobra fuerzas.'],['Josué 1:9','Ser valiente, porque Jehová acompaña.'],['Salmo 119:105','Su palabra ilumina el siguiente paso.'],['Proverbios 17:17','El amigo verdadero está en la angustia.'],['Santiago 1:19','Rápido para escuchar, lento para hablar.'],['Romanos 12:18','En lo que dependa de mí, paz.'],['Gálatas 6:9','No cansarnos de hacer el bien.'],['Salmo 37:4','Disfrutar de Jehová y confiarle mis deseos.'],['Miqueas 6:8','Justicia, lealtad y modestia.'],['Colosenses 3:13','Soportarnos y perdonarnos.'],['Proverbios 15:1','La respuesta suave calma.'],['Salmo 139:14','Estoy hecho de forma maravillosa.'],['Lamentaciones 3:22, 23','Su compasión se renueva cada mañana.'],['Hechos 20:35','Hay más felicidad en dar.'],['2 Corintios 1:3, 4','El consuelo recibido se comparte.'],['Salmo 46:1','Dios es refugio en los problemas.'],['Jeremías 29:11','Dios deseaba a su pueblo un futuro con esperanza.'],['Revelación 21:4','Llegará el día sin lágrimas ni muerte.'],['Proverbios 4:23','Proteger el corazón.']];
+ const B = [
+  ['Séneca', 'No es que tengamos poco tiempo, sino que perdemos mucho.'],
+  ['Marco Aurelio', 'La felicidad de tu vida depende de la calidad de tus pensamientos.'],
+  ['William James', 'El mayor descubrimiento de mi generación es que una persona puede cambiar su vida cambiando su actitud.'],
+  ['Viktor Frankl', 'Cuando no podemos cambiar una situación, tenemos el desafío de cambiarnos a nosotros mismos.'],
+  ['Epicteto', 'No nos afecta lo que sucede, sino lo que nos decimos sobre lo que sucede.'],
+  ['Thich Nhat Hanh', 'El momento presente está lleno de alegría y felicidad.'],
+  ['Henry David Thoreau', 'Simplifica, simplifica.'],
+  ['Carl Jung', 'Quien mira hacia fuera, sueña; quien mira hacia dentro, despierta.'],
+  ['Séneca', 'Sufrimos más a menudo en la imaginación que en la realidad.'],
+  ['Aristóteles', 'La felicidad depende de nosotros mismos.'],
+  ['John Lennon', 'La vida es aquello que te va sucediendo mientras estás ocupado haciendo otros planes.'],
+  ['Charles Darwin', 'No es la especie más fuerte la que sobrevive, sino la que mejor se adapta al cambio.'],
+  ['Ralph Waldo Emerson', 'La vida es un viaje, no un destino.'],
+  ['Albert Einstein', 'Mira profundamente en la naturaleza y entonces comprenderás todo mejor.'],
+  ['Dale Carnegie', 'La mayoría de las cosas que nos preocupan nunca llegan a suceder.'],
+  ['Carl Rogers', 'La curiosa paradoja es que cuando me acepto tal como soy, entonces puedo cambiar.'],
+  ['Mahatma Gandhi', 'Vive como si fueras a morir mañana. Aprende como si fueras a vivir siempre.'],
+  ['Samuel Beckett', 'Lo intentaste. Fracasaste. Da igual. Inténtalo otra vez.'],
+  ['Antoine de Saint-Exupéry', 'Lo esencial es invisible a los ojos.'],
+  ['Sócrates', 'Una vida sin examen no merece ser vivida.'],
+  ['Maya Angelou', 'He aprendido que la gente olvidará lo que dijiste, pero nunca cómo la hiciste sentir.'],
+  ['Lao-Tsé', 'Un viaje de mil kilómetros comienza con un solo paso.'],
+  ['William James', 'El arte de ser sabio consiste en saber qué pasar por alto.'],
+  ['Heráclito', 'Nada es permanente, excepto el cambio.'],
+  ['Aristóteles', 'El placer en el trabajo pone perfección en el resultado.'],
+  ['Fred Rogers', 'Busca a las personas que ayudan. Siempre encontrarás a alguien que ayuda.'],
+  ['Epicteto', 'La riqueza no consiste en tener grandes posesiones, sino en tener pocas necesidades.'],
+  ['George Bernard Shaw', 'La vida no consiste en encontrarse a uno mismo, sino en crearse a uno mismo.'],
+  ['Eleanor Roosevelt', 'El futuro pertenece a quienes creen en la belleza de sus sueños.'],
+  ['Confucio', 'El hombre que mueve montañas comienza llevando pequeñas piedras.']
+];
   const citas = [...B.map(([r, t]) => [t, r]), ...(window.CITAS || [])];
 
   const h = new Date().getHours();

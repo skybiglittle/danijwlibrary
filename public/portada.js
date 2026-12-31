@@ -62,18 +62,59 @@
   @keyframes pbrilla{50%{filter:brightness(.55)}}
   @keyframes pmota{15%,80%{opacity:.5}100%{transform:translate(30px,-90px)}}
   @keyframes ppasa{from{transform:perspective(900px) rotateY(-35deg);opacity:.2}}
-  @media (prefers-reduced-motion:reduce){#portada *{animation:none!important;transition:none!important}}
+  #portada .estante{padding-top:38px}
+  #portada .lomo{animation:pentra .45s cubic-bezier(.3,1.5,.5,1) backwards;animation-delay:calc(var(--n)*60ms)}
+  #portada .lomo.sel{translate:0 -8px;outline:3px solid #ffe08a;outline-offset:2px}
+  #portada .lomo.sel::before{content:"▼";position:absolute;left:0;right:0;top:-36px;color:#ffe08a;font-size:1rem;animation:pcursor .6s steps(2) infinite}
+  #portada .lomo.ult::after{animation:pmarca .35s .7s ease-out backwards}
+  #portada .libro{border:3px solid #f2d48f;cursor:pointer}
+  #portada .seguir{display:block;width:100%;margin:12px 0;padding:13px;font:700 1rem ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em;color:#2b1a0c;background:#f2c879;border:0;border-radius:8px;box-shadow:0 5px 0 #8a5a24;cursor:pointer;position:relative;overflow:hidden}
+  #portada .seguir:active{translate:0 3px;box-shadow:0 2px 0 #8a5a24}
+  #portada .seguir i{position:absolute;left:0;bottom:0;height:5px;width:100%;background:#a3482a;transform:scaleX(0);transform-origin:left}
+  #portada .abierto{transition:transform .5s cubic-bezier(.3,1.2,.5,1);transform-origin:0 0}
+  @keyframes pentra{from{opacity:0;translate:0 -40px}}
+  @keyframes pcursor{50%{translate:0 5px}}
+  @keyframes pmarca{from{opacity:0;translate:0 -18px}}
+  @media (prefers-reduced-motion:reduce){#portada *,#portada *::before,#portada *::after{animation:none!important}#portada *{animation:none!important;transition:none!important}}
   </style><div class="in">
   <h1>${saludo}</h1><div class="pared" aria-hidden="true"><div class="ventana"><em class="hojita"></em></div><div class="lampara"><b></b></div></div><div class="motas" aria-hidden="true">${Array.from({length:14},(_,i)=>`<b style="left:${(i*37)%96}%;top:${(i*53)%70}%;animation-delay:-${i*1.3}s"></b>`).join("")}</div>
-  <div class="libro"><div class="hoja" aria-live="polite"></div></div>
-  <div class="ctl"><button data-m="citas">Citas</button><button data-m="notas">Mis notas</button><button data-otra>Otra</button><button data-pausa>⏸ Pausa</button></div>
+  <div class="libro"><div class="hoja"></div></div>
+  <button class="seguir" data-seguir><span></span><i aria-hidden="true"></i></button>
+  <div class="ctl"><button data-m="citas">Citas</button><button data-m="notas">Mis notas</button><button data-otra>Otra</button><button data-pausa>Quedarme aquí</button></div>
   <div class="mueble"><div class="estante">${libros.slice(0, 4).map(lomo).join("")}<span class="adorno" aria-hidden="true">🪴</span></div><div class="estante"><span class="adorno" aria-hidden="true">☕</span>${libros.slice(4).map(lomo).join("")}</div></div></div>`;
   function lomo([s, n, c, i, w, a]) { return `<button class="lomo${s === ultimo ? ' ult' : ''}" data-s="${s}" data-c="${c}" aria-label="${n}" style="background-color:${c};width:${w}px;height:${a}px"><span>${n}</span><i aria-hidden="true">${i}</i></button>`; }
   document.body.append(P);
+  const quieto = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const lomos = [...P.querySelectorAll('.lomo')];
+  lomos.forEach((b, i) => b.style.setProperty('--n', i));
+  let sel = 0, teclea;
+  function elige(i) {
+    sel = (i + lomos.length) % lomos.length;
+    lomos.forEach((b, j) => b.classList.toggle('sel', j === sel));
+    P.querySelector('.seguir span').textContent = '▶ ' + (lomos[sel].classList.contains('ult') ? 'Continuar: ' : 'Entrar en ') + lomos[sel].getAttribute('aria-label');
+  }
+  function marca() {
+    const s = get('sec') || 'cuaderno', i = Math.max(0, lomos.findIndex((b) => b.dataset.s === s));
+    lomos.forEach((b, j) => b.classList.toggle('ult', j === i));
+    elige(i);
+  }
+  marca();
 
   const hoja = P.querySelector('.hoja');
   let modo = get('portadaModo') === 'notas' ? 'notas' : 'citas', espera;
-  const pon = (texto, pie) => { const c = document.createElement('cite'); c.textContent = pie; hoja.textContent = texto; hoja.append(c); hoja.scrollTop = 0; hoja.classList.remove('pasa'); void hoja.offsetWidth; hoja.classList.add('pasa'); };
+  let completa = () => {};
+  const pon = (texto, pie) => {
+    clearInterval(teclea);
+    const ve = document.createElement('span'), resto = document.createElement('span'), c = document.createElement('cite');
+    resto.style.visibility = 'hidden'; c.textContent = pie;
+    hoja.replaceChildren(ve, resto, c); hoja.scrollTop = 0;
+    const paso = Math.max(1, Math.ceil(texto.length / 60));
+    let n = 0;
+    completa = () => { clearInterval(teclea); ve.textContent = texto; resto.textContent = ''; };
+    if (quieto()) return completa();
+    resto.textContent = texto;
+    teclea = setInterval(() => { n += paso; ve.textContent = texto.slice(0, n); resto.textContent = texto.slice(n); if (n >= texto.length) clearInterval(teclea); }, 22);
+  };
   function muestra() {
     clearTimeout(espera);
     P.querySelectorAll('[data-m]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.m === modo));
@@ -95,37 +136,58 @@
   function abre(b) {
     if (abriendo) return;
     parar();
-    const entra = () => { document.querySelector(`.sw [data-s="${b.dataset.s}"]`).click(); clearTimeout(espera); P.style.display = 'none'; casa.focus(); abriendo = false; };
-    if (matchMedia('(prefers-reduced-motion:reduce)').matches) return entra();
+    const entra = () => {
+      document.querySelector(`.sw [data-s="${b.dataset.s}"]`).click();
+      clearTimeout(espera); clearInterval(teclea); casa.focus();
+      P.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(1.08)' }], { duration: quieto() ? 0 : 350, easing: 'ease-in' })
+        .onfinish = () => { P.style.display = 'none'; P.querySelector('.abierto')?.remove(); abriendo = false; };
+    };
     abriendo = true;
+    if (quieto()) return entra();
     const r = b.getBoundingClientRect(), l = document.createElement('div'), t = document.createElement('b');
+    const x = innerWidth / 2 - 110, y = innerHeight / 2 - 150;
     l.className = 'abierto'; t.textContent = b.getAttribute('aria-label'); t.style.background = b.dataset.c;
-    l.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+    l.style.cssText = `left:${x}px;top:${y}px;width:220px;height:300px;transform:translate(${r.left - x}px,${r.top - y}px) scale(${r.width / 220},${r.height / 300})`;
     l.append(t); P.append(l); void l.offsetWidth;
-    Object.assign(l.style, { left: innerWidth / 2 - 110 + 'px', top: innerHeight / 2 - 150 + 'px', width: '220px', height: '300px' });
+    l.style.transform = 'none';
     t.style.transform = 'rotateY(-150deg)';
-    setTimeout(() => { entra(); l.remove(); }, 850);
+    setTimeout(entra, 850);
   }
-  const casa = btn('📚 Estantería', pill, () => { P.hidden = false; P.style.display = ''; muestra(); });
+  const casa = btn('📚 Estantería', pill, () => { P.hidden = false; P.style.display = ''; marca(); muestra(); });
   P.addEventListener('click', (e) => {
+    if (e.target.closest('.libro')) { parar(); clearTimeout(espera); completa(); return; }
     const b = e.target.closest('button'); if (!b) return;
+    if ('seguir' in b.dataset) { parar(); return abre(lomos[sel]); }
     if ('pausa' in b.dataset) return parar();
     if (!b.dataset.s) parar();
     if (b.dataset.m) { modo = b.dataset.m; set('portadaModo', modo); muestra(); }
     else if ('otra' in b.dataset) muestra();
     else if (b.dataset.s) abre(b);
   });
-  muestra();
+  P.querySelector('.libro').addEventListener('pointerdown', () => { parar(); clearTimeout(espera); });
+  document.addEventListener('keydown', (e) => {
+    if (P.style.display === 'none') return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); parar(); elige(sel + (e.key === 'ArrowRight' ? 1 : -1)); }
+    else if (e.key === 'Enter' && !e.target.closest?.('#portada button')) { e.preventDefault(); parar(); abre(lomos[sel]); }
+  });
 
-  // Al terminar de cargar entra sola en la última sección, salvo que se pulse Pausa.
-  let auto = true, salida;
+  // Portada completa solo la primera vez del día; después, directo a la última sección.
+  const hoy = new Date().toDateString(), directo = get('portadaDia') === hoy;
+  set('portadaDia', hoy);
+  let auto = true, salida, barra;
   const inicio = Date.now(), botonPausa = P.querySelector('[data-pausa]');
-  function parar() { auto = false; clearTimeout(salida); botonPausa.hidden = true; }
+  function parar() { auto = false; clearTimeout(salida); barra?.cancel(); botonPausa.hidden = true; }
   const fin = window.finCarga;
   window.finCarga = () => {
     fin?.();
     if (!auto) return;
-    clearTimeout(salida); // mínimo 4 s, para que dé tiempo a pulsar Pausa
-    salida = setTimeout(() => { if (auto) { auto = false; botonPausa.hidden = true; abre(P.querySelector(`.lomo[data-s="${ultimo}"]`) || P.querySelector('.lomo')); } }, Math.max(0, 4000 - (Date.now() - inicio)));
+    clearTimeout(salida);
+    if (directo) { auto = false; document.querySelector(`.sw [data-s="${lomos[sel].dataset.s}"]`)?.click(); return; }
+    const falta = Math.max(0, 2200 - (Date.now() - inicio)); // mínimo 2,2 s
+    barra?.cancel();
+    barra = P.querySelector('.seguir i').animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: falta, fill: 'forwards' });
+    salida = setTimeout(() => { if (auto) { auto = false; botonPausa.hidden = true; abre(lomos[sel]); } }, falta);
   };
+  if (directo) { P.style.display = 'none'; clearTimeout(espera); clearInterval(teclea); botonPausa.hidden = true; }
+  if (window.cargaLista) window.finCarga();
 })();

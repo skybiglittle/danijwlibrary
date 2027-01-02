@@ -506,6 +506,7 @@ app.delete('/api/yo/:id', yo(async (req, res) => {
   res.json({ ok: true });
 }));
 
+require('./yonotas')(app, { express, pool, yoTabla });
 app.get('/yo.html', (req, res) => res.redirect('/#yo'));
 app.use(express.static(path.join(__dirname, 'public')));
 ensure().catch(e => console.error('No se pudo preparar la base de datos:', e.message));

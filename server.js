@@ -28,10 +28,21 @@ const same = (a, b) => {
   const y = crypto.createHash('sha256').update(b).digest();
   return crypto.timingSafeEqual(x, y);
 };
+// Al acertar la contraseña se deja una cookie para no volver a pedirla en ese dispositivo.
+// El navegador la limita a 400 días, pero se renueva en cada visita. Cambiar APP_PASSWORD la anula.
+const SESION = crypto.createHmac('sha256', APP_PASSWORD).update('sesion-cuaderno').digest('hex');
+const recordar = (req, res) => res.cookie('sesion', SESION, {
+  maxAge: 400 * 24 * 3600 * 1000,
+  httpOnly: true,
+  sameSite: 'lax',
+  secure: req.secure || req.headers['x-forwarded-proto'] === 'https',
+});
 app.use((req, res, next) => {
+  const cookie = /(?:^|;\s*)sesion=([0-9a-f]+)/.exec(req.headers.cookie || '');
+  if (cookie && same(cookie[1], SESION)) { recordar(req, res); return next(); }
   const h = req.headers.authorization || '';
   const pass = h.startsWith('Basic ') ? Buffer.from(h.slice(6), 'base64').toString().split(':').slice(1).join(':') : '';
-  if (pass && same(pass, APP_PASSWORD)) return next();
+  if (pass && same(pass, APP_PASSWORD)) { recordar(req, res); return next(); }
   res.set('WWW-Authenticate', 'Basic realm="Mi cuaderno", charset="UTF-8"').status(401).send('Necesitas la contraseña.');
 });
 

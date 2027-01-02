@@ -78,9 +78,22 @@ const opc=(l,v,t)=>`<option value="">${t}</option>`+l.map(x=>`<option ${x===v?'s
 const carpetas=()=>[...new Set(N.map(n=>n.carpeta).filter(Boolean))].sort(),todas=()=>[...new Set(N.flatMap(tags))].sort();
 function editor(){const n=cur,D=vecinos(n),sm=sinEnlazar(n);antes=n.titulo;
 V.innerHTML=`<div class="fila"><button class="ghost" data-a="volver">← Notas</button><button class="ghost" data-a="leer">${leer?'Editar':'Ver'}</button><button class="ghost" data-a="md">Descargar .md</button><button class="ghost" data-a="borrar">Borrar</button></div>
-${leer?`<div class="caja"><h2>${esc(n.titulo)}</h2>${md(n.texto)}</div>`:`<input data-f="titulo" aria-label="Título" value="${esc(n.titulo)}"><input data-f="carpeta" aria-label="Carpeta" placeholder="Carpeta" value="${esc(n.carpeta)}"><input data-f="etiquetas" aria-label="Etiquetas" placeholder="Etiquetas separadas por comas" value="${esc(n.etiquetas.join(', '))}"><textarea class="md" data-f="texto" aria-label="Texto" placeholder="Escribe aquí. Enlaza con [[otra nota]]">${esc(n.texto)}</textarea>`}
+${leer?`<div class="caja"><h2>${esc(n.titulo)}</h2>${md(n.texto)}</div>`:`<input data-f="titulo" aria-label="Título" value="${esc(n.titulo)}"><input data-f="carpeta" aria-label="Carpeta" placeholder="Carpeta" value="${esc(n.carpeta)}"><input data-f="etiquetas" aria-label="Etiquetas" placeholder="Etiquetas separadas por comas" value="${esc(n.etiquetas.join(', '))}"><div class="fila"><button type="button" class="btn" data-a="panel">🔗 Enlazar</button><button type="button" class="ghost" data-a="negrita"><b>B</b> Negrita</button><button type="button" class="ghost" data-a="lista">• Lista</button><button type="button" class="ghost" data-a="casilla">☐ Casilla</button></div><div id="yenl" class="caja" hidden><input id="yb" type="search" data-a="bl" aria-label="Buscar nota" placeholder="Buscar nota o escribir una nueva"><div class="fila" id="yop"></div></div><textarea class="md" data-f="texto" aria-label="Texto" placeholder="Escribe aquí. Enlaza con [[otra nota]]">${esc(n.texto)}</textarea>`}
 <div class="caja"><b>Enlaza a:</b> ${enlaces(n).map(t=>`<a data-link="${esc(t)}">${esc(t)}</a>`).join(' · ')||'nada'}<br><b>La mencionan:</b> ${llegan(n).map(chip).join(' · ')||'ninguna'}${sm.length?'<br><b>La nombran sin enlazar:</b> '+sm.map(x=>`${chip(x)} <button class="ghost" data-a="enlazar" data-id="${x.id}">Enlazar</button>`).join(' '):''}</div>
 <b>Mapa local</b><select data-a="niveles" aria-label="Niveles del mapa local">${[1,2,3].map(k=>`<option value="${k}" ${k===niveles?'selected':''}>${k} nivel${k>1?'es':''}</option>`).join('')}</select><div class="caja scroll">${grafo([...D.keys()],n,D)}</div>`}
+
+// Barra para escribir sin teclear símbolos.
+let marca=[0,0];
+const area=()=>V.querySelector('[data-f=texto]');
+function mete(texto,a,b){const t=area();t.value=t.value.slice(0,a)+texto+t.value.slice(b);cur.texto=t.value;cambia(cur);t.focus();t.setSelectionRange(a+texto.length,a+texto.length)}
+function formato(k){const t=area(),a=t.selectionStart,b=t.selectionEnd,x=t.value.slice(a,b);
+if(k==='negrita'){mete('**'+(x||'texto')+'**',a,b);if(!x)t.setSelectionRange(a+2,a+7);return}
+const i=a?t.value.lastIndexOf('\n',a-1)+1:0,pre=k==='casilla'?'- [ ] ':'- ';mete(pre,i,i);t.setSelectionRange(a+pre.length,b+pre.length)}
+function opciones(f){const r=N.filter(n=>n!==cur&&!/[[\]|]/.test(n.titulo)&&low(n.titulo).includes(low(f))).slice(0,30),v=f.trim();
+$('#yop').innerHTML=r.map(n=>`<button type="button" class="ghost" data-a="elige" data-t="${esc(n.titulo)}">${esc(n.titulo)}</button>`).join('')+(v&&!porTitulo(v)&&!/[[\]|]/.test(v)?`<button type="button" class="btn" data-a="crea" data-t="${esc(v)}">+ Crear «${esc(v)}»</button>`:'')}
+function panel(){const t=area(),p=$('#yenl');if(!p.hidden){p.hidden=true;return}
+marca=[t.selectionStart,t.selectionEnd];const x=t.value.slice(...marca).trim();p.hidden=false;$('#yb').value=x;opciones(x)}
+function enlaza(titulo){const x=area().value.slice(...marca);mete('[['+titulo+(x.trim()&&low(x)!==low(titulo)?'|'+x:'')+']]',...marca);$('#yenl').hidden=true}
 
 // Lienzo
 let lEspera,lCola=Promise.resolve(),lSucio=false;
@@ -93,7 +106,7 @@ V.innerHTML=`<div class="fila"><button class="btn" data-a="carta">+ Tarjeta</but
 $('.scroll').scrollLeft=x;$('.scroll').scrollTop=y}
 function pon(extra){const s=$('.scroll'),k=L.data.cards.length%5*18;L.data.cards.push({id:Date.now(),x:Math.min(1390,s.scrollLeft+20+k),y:Math.min(1460,s.scrollTop+20+k),...extra});lCambia();tablero()}
 
-const AYUDA=`<div class="caja"><h3>Notas</h3><p>Pulsa «+ Nota». Se guarda sola. Escribe <code>[[Nombre de otra nota]]</code> para enlazar; si no existe, al tocar el enlace en «Ver» se crea. Al cambiar un título te pregunta si actualizar los enlaces. «La nombran sin enlazar» muestra notas que escriben su nombre sin corchetes.</p><p><code># Título</code> · <code>**negrita**</code> · <code>*cursiva*</code> · <code>- lista</code> · <code>- [ ] tarea</code> · <code>&gt; cita</code> · <code>#etiqueta</code></p>
+const AYUDA=`<div class="caja"><h3>Notas</h3><p>Pulsa «+ Nota». Se guarda sola. Para enlazar pulsa «🔗 Enlazar» y elige la nota (o créala). Si antes seleccionas una palabra, se convierte en el enlace. Al cambiar un título te pregunta si actualizar los enlaces. «La nombran sin enlazar» muestra notas que escriben su nombre sin corchetes.</p><p><code># Título</code> · <code>**negrita**</code> · <code>*cursiva*</code> · <code>- lista</code> · <code>- [ ] tarea</code> · <code>&gt; cita</code> · <code>#etiqueta</code></p>
 <h3>Mapas</h3><p>Bajo cada nota está su mapa local; elige 1, 2 o 3 niveles. «Mapa» muestra todas. Toca un punto para abrir la nota.</p>
 <h3>Lienzo libre</h3><p>1. «+ Tarjeta» para escribir una idea, o «Poner una nota» para traer una.<br>2. Arrastra la tarjeta por la barra ⠿.<br>3. Para unir: pulsa «Unir» y toca la barra de dos tarjetas. Repite para quitar la unión.<br>4. ✕ quita la tarjeta (la nota no se borra).<br>Desliza el fondo para moverte.</p>
 <h3>Exportar</h3><p>«Descargar .md» baja la nota abierta. Abajo puedes bajar todo en un zip que se abre en Obsidian.</p><p><a href="/api/yo/exportar.zip" download>Descargar todo (.zip)</a></p></div>`;
@@ -116,6 +129,10 @@ if(d.a==='nueva')nueva('Nota nueva');
 if(d.a==='volver'){await guarda();cur=null;pinta()}
 if(d.a==='leer'){leer=!leer;pinta()}
 if(d.a==='carta')pon({t:''});
+if(d.a==='panel')panel();
+if(['negrita','lista','casilla'].includes(d.a))formato(d.a);
+if(d.a==='elige')enlaza(d.t);
+if(d.a==='crea'){try{const n=await api('notas','POST',{titulo:d.t,texto:'',carpeta:cur.carpeta,etiquetas:[]});N.push(n);enlaza(n.titulo)}catch(x){msg('No se ha creado: '+x.message)}}
 if(d.a==='enlazar'){const x=N.find(x=>x.id==d.id);if(x){enlazar(x,cur);pinta()}}
 if(d.a==='unir'){unir=!unir;sel=null;tablero()}
 if(d.a==='mas'||d.a==='menos'){zoom=Math.min(3,Math.max(.4,zoom*(d.a==='mas'?1.3:.77)));pinta()}
@@ -125,7 +142,8 @@ if(d.a==='deshacer'){try{await api(`notas/${borrada.id}/recuperar`,'POST');N.pus
 sec.addEventListener('input',e=>{const t=e.target,f=t.dataset.f,c=t.closest('.card');
 if(f){cur[f]=f==='etiquetas'?t.value.split(',').map(s=>s.trim()).filter(Boolean):t.value;cambia(cur)}
 else if(c){L.data.cards.find(x=>x.id===+c.dataset.c).t=t.value;lCambia()}
-else if(t.dataset.a==='q'){q=t.value;lista()}});
+else if(t.dataset.a==='q'){q=t.value;lista()}
+else if(t.dataset.a==='bl')opciones(t.value);});
 sec.addEventListener('change',e=>{const t=e.target,a=t.dataset.a;
 if(t.dataset.check!==undefined){const l=cur.texto.split('\n'),i=+t.dataset.check;l[i]=l[i].replace(/\[[ xX]\]/,t.checked?'[x]':'[ ]');cur.texto=l.join('\n');cambia(cur)}
 if(t.dataset.f==='titulo')renombra();
